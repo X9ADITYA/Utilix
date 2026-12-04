@@ -274,6 +274,17 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None):
         rng, account_ids, spike_subtypes["HIGH"], assigned
     )
     assign(high_accounts, "ABNORMAL_SPIKE", "HIGH")
+    current_install_accounts = list(replacement_accounts)
+    if not current_install_accounts:
+        eligible_accounts = [
+            account_id for account_id in account_ids
+            if exception_by_account.get(account_id, (None, None))[0]
+            != "NEGATIVE_CONSUMPTION"
+        ]
+        if not eligible_accounts:
+            raise ValueError("Unable to select a meter for the cycle installation.")
+        current_install_accounts = [eligible_accounts[0]]
+
     customers_rows = []
     meters_rows = []
     for index, account_id in enumerate(account_ids, 1):
@@ -287,10 +298,7 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None):
                 "tariff_category": f"{customer_type} Standard",
             }
         )
-        is_replacement = exception_by_account.get(account_id) == (
-            "NEGATIVE_CONSUMPTION",
-            "POSSIBLE_METER_REPLACEMENT",
-        )
+        is_replacement = account_id in current_install_accounts
         install_date = (
             _current_cycle_install_date(current_period)
             if is_replacement
@@ -364,6 +372,7 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None):
             raise ValueError("Unable to create a valid opening meter reading.")
 
         previous_reading = opening_reading
+        last_actual_reading = opening_reading
         account_rows = []
         for period_index, (period, year, month) in enumerate(periods):
             reading_date = date(
@@ -378,7 +387,7 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None):
 
             if period_index == current_period_index:
                 if account_id in consecutive_accounts:
-                    previous_for_row = None
+                    previous_for_row = last_actual_reading
                     current_reading = None
                 elif account_id in single_missing_accounts:
                     current_reading = None
@@ -418,6 +427,8 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None):
                 }
             )
             previous_reading = current_reading
+            if current_reading is not None:
+                last_actual_reading = current_reading
 
         readings_rows.extend(account_rows)
         true_exception, true_subtype = exception_by_account.get(

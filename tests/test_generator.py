@@ -85,6 +85,7 @@ def test_default_data_is_reproducible_complete_and_rule_clean(tmp_path, monkeypa
     }
 
     current, current_period = _current_frame(first)
+    truth_by_meter = truth.set_index("meter_id")
     by_meter = readings.sort_values(["meter_id", "billing_period"])
     for _, meter_readings in by_meter.groupby("meter_id", sort=False):
         meter_readings = meter_readings.reset_index(drop=True)
@@ -92,7 +93,14 @@ def test_default_data_is_reproducible_complete_and_rule_clean(tmp_path, monkeypa
             previous_cycle_value = meter_readings.loc[index - 1, "current_reading"]
             cycle_previous_value = meter_readings.loc[index, "previous_reading"]
             if _is_missing(previous_cycle_value):
-                assert _is_missing(cycle_previous_value)
+                current_meter = meter_readings.loc[index, "meter_id"]
+                if (
+                    meter_readings.loc[index, "billing_period"] == current_period
+                    and truth_by_meter.loc[current_meter, "true_subtype"] == "CONSECUTIVE_MISSING"
+                ):
+                    assert cycle_previous_value == meter_readings.loc[index - 2, "current_reading"]
+                else:
+                    assert _is_missing(cycle_previous_value)
             else:
                 assert cycle_previous_value == previous_cycle_value
 
@@ -136,6 +144,7 @@ def test_default_data_is_reproducible_complete_and_rule_clean(tmp_path, monkeypa
                     & (readings["billing_period"] == prior_period)
                 ].iloc[0]
                 assert _is_missing(previous["current_reading"])
+                assert not _is_missing(reading["previous_reading"])
             else:
                 previous = readings[
                     (readings["meter_id"] == label["meter_id"])
@@ -246,3 +255,4 @@ def test_custom_rates_are_rounded_and_warn_above_twenty_percent(
     }
     assert len(data["readings"]) == 1300
     assert data["readings"].groupby("meter_id").size().eq(13).all()
+    assert data["meters"]["install_date"].str.startswith("2026-11").sum() == 1

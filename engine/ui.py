@@ -21,6 +21,9 @@ def apply_theme_css():
         <style>
         .stApp { background-color: #FFFFFF; color: #171044; }
         [data-testid="stSidebar"] { background-color: #EFEBFF; }
+        [data-testid="stSidebar"] [data-testid="stImage"] {
+            background: #FFFFFF; padding: 8px; border-radius: 10px;
+        }
         </style>
         """,
         unsafe_allow_html=True,
@@ -37,9 +40,9 @@ def severity_badge(severity):
         An HTML string suitable for rendering as a styled badge.
     """
     colors = {
-        "High": ("#FDE8E7", "#9B1C1C"),
-        "Medium": ("#FFF4D6", "#795600"),
-        "Low": ("#E7F5EC", "#21633A"),
+        "High": ("#2A1A80", "#FFFFFF"),
+        "Medium": ("#4A36C2", "#FFFFFF"),
+        "Low": ("#EFEBFF", "#2A1A80"),
     }
     background, foreground = colors.get(severity, ("#EFEBFF", "#171044"))
     return _badge(severity, background, foreground)
@@ -55,10 +58,10 @@ def status_badge(status):
         An HTML string suitable for rendering as a styled badge.
     """
     colors = {
-        "Pending": ("#FFF4D6", "#795600"),
-        "Resolved": ("#E7F5EC", "#21633A"),
+        "Pending": ("#EFEBFF", "#2A1A80"),
+        "Resolved": ("#D4CBFA", "#2A1A80"),
         "Held": ("#EFEBFF", "#2A1A80"),
-        "Escalated": ("#FDE8E7", "#9B1C1C"),
+        "Escalated": ("#2A1A80", "#FFFFFF"),
     }
     background, foreground = colors.get(status, ("#EFEBFF", "#171044"))
     return _badge(status, background, foreground)
@@ -86,10 +89,28 @@ def require_cycle_loaded():
 
 
 def show_logo():
-    """Show the supplied Utilix logo at the top of the sidebar."""
+    """Show the logo and shared learner and optional AI controls."""
     from pathlib import Path
 
     import streamlit as st
 
+    for key, default in (
+        ("chat_history", []),
+        ("selected_exception_id", None),
+        ("cycle_loaded", False),
+        ("challenge_state", {}),
+        ("learn_state", {}),
+        ("decision_log", []),
+        ("use_llm", False),
+        ("learner_mode", False),
+    ):
+        if key not in st.session_state:
+            st.session_state[key] = default
     logo_path = Path(__file__).resolve().parents[1] / "assets" / "utilix_logo.png"
-    st.sidebar.image(str(logo_path), width="stretch")
+    st.sidebar.image(str(logo_path), width=180)
+    st.sidebar.toggle("Learner mode", key="learner_mode")
+    st.sidebar.toggle("Use AI rewrite", key="use_llm")
+    import os
+
+    if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")):
+        st.sidebar.caption("AI rewrite is offline; templates still work.")

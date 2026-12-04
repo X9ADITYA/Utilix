@@ -1,8 +1,9 @@
 # Utilix
 
-Utilix is a simulator for the meter-to-bill exception workflow. This repository
-contains the initial application skeleton; workflow logic will be added in
-subsequent build prompts.
+Utilix simulates the meter-to-bill exception workflow using entirely synthetic
+data. It detects missing, negative, and unusually high readings, explains the
+business impact, records human decisions, and releases only validated readings
+to a simulated billing run.
 
 ## Install
 
@@ -27,11 +28,15 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Run the app
+## Run the app offline
 
 ```bash
 streamlit run app.py
 ```
+
+The app and its knowledge repository run locally. An optional language-model
+key can be configured for Ask Utilix or explanation rewrites; without a key,
+the app uses its offline templates and local knowledge.
 
 ## Run tests
 
@@ -42,14 +47,17 @@ pytest
 ## Folder map
 
 ```text
-app.py                  Home page
-pages/                  Eight Streamlit workflow pages
+app.py                  Home page and Control Room
+pages/                  Exception review, billing, challenge, learning, and reference screens
 assets/                 Utilix logo
-data/                   Synthetic data generation module
-engine/                 Workflow, knowledge, and UI modules
-knowledge/              Knowledge repository (created in a later prompt)
+data/                   Deterministic synthetic data generation
+engine/                 Detection, explanations, billing, decisions, learning, and copilot
+knowledge/              Local glossary, process, technical, decision, and scenario content
 tests/                  Automated tests
 .streamlit/config.toml  Purple-and-white theme
 requirements.txt        Runtime and test dependencies
 run_demo.sh             Create an environment, install, and launch the app
 ```
+
+The tariff is synthetic and for demonstration only. No real utility or
+customer data is included.

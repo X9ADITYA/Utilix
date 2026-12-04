@@ -463,3 +463,12 @@ Use the time the new deadline gives you, but finish each phase before starting t
 **Phase 5, demo:** screenshots, DEMO_SCRIPT.md, backup recording, rename and update the pitch deck, rehearse twice.
 
 Feature freeze before Phase 5. Rename GridReady to Utilix everywhere, and replace the mock visuals in the pitch deck with real screenshots.
+
+## Corrections
+- Rollover meters: set the current previous_reading at 99,800 or higher so that it rolls over this cycle, and work the 12-month history backwards.
+- Medium spikes: use Residential meters with average 150 units or less, at 3.1x to 3.5x, so impact stays under Rs 5,000.
+- Festival accounts: November at least 4x a normal month in both years, within 10% of each other.
+- Consecutive missing: last cycle's current_reading is null; this cycle's previous_reading is the last actual reading. Recommend CHECK_COMMS (add this variant to decision.json).
+- Learner mode cause: single missing reading accepts any listed cause; default spike accepts LEAK_OR_LOAD or METER_FAULT; consecutive missing is COMMS.
+- Marking a re-read done requires a confirmed reading. Never bill negative or missing units.
+- Before vs After: assisted mode uses a different sample from manual mode.

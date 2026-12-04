@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "exception_types": {
+    "MISSING_READING": {
+      "label": "Missing reading",
+      "causes": [
+        {"id": "ACCESS", "text": "Meter not accessible when the reader visited"},
+        {"id": "COMMS", "text": "Communication failure on a smart meter"},
+        {"id": "SKIPPED", "text": "Route skipped by the meter reader"}
+      ],
+      "default": {
+        "actions": [
+          {"id": "RE_READ", "label": "Schedule a field re-read", "bill_treatment": "HOLD", "recommended": true},
+          {"id": "BILL_ESTIMATE", "label": "Bill an estimate from the 12-month average", "bill_treatment": "ESTIMATE"},
+          {"id": "CHECK_COMMS", "label": "Check the communication module", "bill_treatment": "HOLD"}
+        ],
+        "why": "No reading was received for {meter_id} in {billing_period}. {consecutive_text}",
+        "impact": "The bill cannot be based on actual use. About ₹{impact_inr} of billing is delayed.",
+        "next": "Schedule a field re-read. If the customer cannot wait, bill an estimate and mark the bill as estimated."
+      },
+      "subtypes": {
+        "CONSECUTIVE_MISSING": {
+          "actions": [
+            {"id": "CHECK_COMMS", "label": "Check the communication module", "bill_treatment": "HOLD", "recommended": true},
+            {"id": "RE_READ", "label": "Schedule a field re-read", "bill_treatment": "HOLD"}
+          ],
+          "why": "No reading was received for {meter_id} in {billing_period}. It was also missing last cycle.",
+          "impact": "The bill cannot be based on actual use. About ₹{impact_inr} of billing is delayed.",
+          "next": "Check the communication module and arrange a field re-read."
+        }
+      }
+    },
+    "NEGATIVE_CONSUMPTION": {
+      "label": "Negative consumption",
+      "causes": [
+        {"id": "ROLLOVER", "text": "Meter register passed its maximum and restarted from zero"},
+        {"id": "REPLACED", "text": "Meter was replaced and the opening reading is not updated"},
+        {"id": "ENTRY_ERROR", "text": "Reading entered or transmitted incorrectly"}
+      ],
+      "subtypes": {
+        "POSSIBLE_ROLLOVER": {
+          "actions": [
+            {"id": "CORRECT_ROLLOVER", "label": "Apply the rollover correction", "bill_treatment": "RELEASE", "recommended": true},
+            {"id": "RE_READ", "label": "Schedule a field re-read", "bill_treatment": "HOLD"}
+          ],
+          "why": "The reading dropped from {previous_reading} to {current_reading}, but the previous value was close to the register maximum of {register_max}.",
+          "impact": "Billing as read would give negative units. With the rollover correction the use is {corrected_units} units, in line with the usual {avg_units}.",
+          "next": "Apply the rollover correction and release the bill."
+        },
+        "POSSIBLE_METER_REPLACEMENT": {
+          "actions": [
+            {"id": "CONFIRM_REPLACEMENT", "label": "Verify the meter-change record and set the new opening reading", "bill_treatment": "HOLD", "recommended": true},
+            {"id": "RE_READ", "label": "Schedule a field re-read", "bill_treatment": "HOLD"}
+          ],
+          "why": "The meter was installed on {install_date}, during this cycle, and the reading is lower than the old meter's last value.",
+          "impact": "Billing is blocked until the old and new meter readings are reconciled. About ₹{impact_inr} is at risk.",
+          "next": "Check the meter-change record and set the new opening reading, then rebill."
+        },
+        "READING_ERROR": {
+          "actions": [
+            {"id": "RE_READ", "label": "Schedule a field re-read", "bill_treatment": "HOLD", "recommended": true},
+            {"id": "ESCALATE", "label": "Escalate to a supervisor", "bill_treatment": "HOLD"}
+          ],
+          "why": "The reading fell from {previous_reading} to {current_reading}. There is no rollover and no meter change to explain it.",
+          "impact": "Negative units cannot be billed. About ₹{impact_inr} of billing is blocked.",
+          "next": "Schedule a field re-read. Check for a transposed digit or a data-entry mistake."
+        }
+      }
+    },
+    "ABNORMAL_SPIKE": {
+      "label": "Abnormal spike",
+      "causes": [
+        {"id": "LEAK_OR_LOAD", "text": "Leak, new equipment or genuinely higher use"},
+        {"id": "METER_FAULT", "text": "Faulty meter or wrong reading"},
+        {"id": "SEASONAL", "text": "Normal seasonal pattern"}
+      ],
+      "default": {
+        "actions": [
+          {"id": "RE_READ", "label": "Hold the bill and schedule a field re-read", "bill_treatment": "HOLD", "recommended": true},
+          {"id": "CONTACT_CUSTOMER", "label": "Contact the customer about a leak or new load", "bill_treatment": "HOLD"},
+          {"id": "APPROVE_AS_GENUINE", "label": "Approve as genuine use", "bill_treatment": "RELEASE"}
+        ],
+        "why": "Use was {units_consumed} units against a 12-month average of {avg_units} ({ratio} times higher).",
+        "impact": "The bill may be overstated by about ₹{impact_inr} and could cause a customer dispute.",
+        "next": "Hold the bill, schedule a field re-read and check the account for a meter fault or a leak."
+      },
+      "subtypes": {
+        "SEASONAL_PATTERN_MATCH": {
+          "actions": [
+            {"id": "APPROVE_AS_SEASONAL", "label": "Approve as a seasonal pattern", "bill_treatment": "RELEASE", "recommended": true},
+            {"id": "RE_READ", "label": "Schedule a field re-read", "bill_treatment": "HOLD"}
+          ],
+          "why": "Use was {units_consumed} units, {ratio} times the average, but the same month last year was {units_last_year} units.",
+          "impact": "Likely genuine seasonal use, so the risk of overbilling is low.",
+          "next": "Approve as seasonal after a quick look at the account history."
+        }
+      }
+    }
+  }
+}

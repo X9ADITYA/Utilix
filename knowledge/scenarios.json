@@ -1,0 +1,86 @@
+[
+  {
+    "id": "S1",
+    "title": "A reading did not arrive",
+    "customer_type": "Residential",
+    "zone": "Violet Park",
+    "history": [174, 182, 191, 176, 184, 179, 185, 172, 188, 180, 177, 183],
+    "current_reading": null,
+    "previous_reading": 45210,
+    "correct": {"exception_type": "MISSING_READING", "cause_id": "ACCESS", "action_id": "RE_READ"},
+    "domain_note": "A missing reading is not zero use.",
+    "explanation": "No reading arrived for this cycle. Check access and arrange a field re-read before billing."
+  },
+  {
+    "id": "S2",
+    "title": "Two missing cycles",
+    "customer_type": "Residential",
+    "zone": "Orchid Enclave",
+    "history": [180, 176, 190, 185, 183, 179, 182, 187, 176, 191, null, null],
+    "current_reading": null,
+    "previous_reading": 48200,
+    "correct": {"exception_type": "MISSING_READING", "cause_id": "COMMS", "action_id": "CHECK_COMMS"},
+    "domain_note": "Repeated gaps point to a device or communication fault.",
+    "explanation": "The reading was missing for two cycles. Check the smart meter communication module and arrange a re-read."
+  },
+  {
+    "id": "S3",
+    "title": "The register rolled over",
+    "customer_type": "Residential",
+    "zone": "Amethyst Nagar",
+    "history": [198, 208, 215, 205, 220, 212, 208, 218, 210, 206, 214, 216],
+    "current_reading": 95,
+    "previous_reading": 99880,
+    "correct": {"exception_type": "NEGATIVE_CONSUMPTION", "cause_id": "ROLLOVER", "action_id": "CORRECT_ROLLOVER"},
+    "domain_note": "True use is (99,999 + 1 - 99,880) + 95 = 215 units.",
+    "explanation": "The register was near its maximum and restarted near zero. The corrected use is 215 units."
+  },
+  {
+    "id": "S4",
+    "title": "A meter was replaced",
+    "customer_type": "Residential",
+    "zone": "Indigo Heights",
+    "history": [182, 188, 175, 193, 184, 179, 186, 190, 178, 181, 187, 185],
+    "current_reading": 500,
+    "previous_reading": 45600,
+    "correct": {"exception_type": "NEGATIVE_CONSUMPTION", "cause_id": "REPLACED", "action_id": "CONFIRM_REPLACEMENT"},
+    "domain_note": "A meter change needs a new opening reading.",
+    "explanation": "Check the meter-change record and reconcile the old final reading with the new meter opening reading."
+  },
+  {
+    "id": "S5",
+    "title": "The reading went backwards",
+    "customer_type": "Residential",
+    "zone": "Lilac Township",
+    "history": [176, 182, 188, 180, 195, 179, 183, 186, 174, 190, 181, 185],
+    "current_reading": 45180,
+    "previous_reading": 45210,
+    "correct": {"exception_type": "NEGATIVE_CONSUMPTION", "cause_id": "ENTRY_ERROR", "action_id": "RE_READ"},
+    "domain_note": "Without a rollover or meter replacement, check for a reading entry error.",
+    "explanation": "The reading fell by 30 units. Re-read the meter and check for a transposed digit."
+  },
+  {
+    "id": "S6",
+    "title": "A very high use reading",
+    "customer_type": "Residential",
+    "zone": "Iris Gardens",
+    "history": [190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190, 190],
+    "current_reading": 46720,
+    "previous_reading": 45200,
+    "correct": {"exception_type": "ABNORMAL_SPIKE", "cause_id": "LEAK_OR_LOAD", "action_id": "RE_READ"},
+    "domain_note": "Hold the bill while checking a possible leak, new equipment, or wrong reading.",
+    "explanation": "Use was 1,520 units, about eight times the usual 190. Re-read before billing."
+  },
+  {
+    "id": "S7",
+    "title": "A seasonal high reading",
+    "customer_type": "Commercial",
+    "zone": "Periwinkle Colony",
+    "history": [2390, 634, 634, 634, 634, 634, 634, 634, 633, 633, 633, 633],
+    "current_reading": 27260,
+    "previous_reading": 24780,
+    "correct": {"exception_type": "ABNORMAL_SPIKE", "cause_id": "SEASONAL", "action_id": "APPROVE_AS_SEASONAL"},
+    "domain_note": "Not every spike is a fault; compare it with the same month last year.",
+    "explanation": "November use is high but close to last November's 2,390 units, so this may be a genuine seasonal pattern."
+  }
+]
