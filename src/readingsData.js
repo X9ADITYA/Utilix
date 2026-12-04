@@ -1,0 +1,21 @@
+// Sample readings. A flagged row has an issue, severity, reason and suggestion.
+export const readings = [
+  { id: 1, customer: 'Kavita Rao', meter: 'MTR-1042', previous: 5230, current: 5110,
+    issue: 'Negative reading', severity: 'High',
+    reason: 'Current reading is lower than the previous one.',
+    suggestion: 'Hold the bill and send a field visit to check the meter.' },
+  { id: 2, customer: 'R. Pawar', meter: 'MTR-1077', previous: 8100, current: 8844,
+    issue: 'Usage spike', severity: 'High',
+    reason: 'Usage is 744 units against a usual 240.',
+    suggestion: 'Verify the reading before billing.' },
+  { id: 3, customer: 'S. Kulkarni', meter: 'MTR-1103', previous: 3410, current: null,
+    issue: 'Missing reading', severity: 'Medium',
+    reason: 'No data received from the meter this cycle.',
+    suggestion: 'Request a manual reading.' },
+  { id: 4, customer: 'A. Shaikh', meter: 'MTR-1120', previous: 2765, current: 2765,
+    issue: 'Zero usage', severity: 'Medium',
+    reason: 'The reading has not changed since last cycle.',
+    suggestion: 'Check whether the premises are vacant or the meter is stuck.' },
+  { id: 5, customer: 'N. Deshpande', meter: 'MTR-1138', previous: 4120, current: 4370 },
+  { id: 6, customer: 'P. Iyer', meter: 'MTR-1151', previous: 6015, current: 6198 },
+]

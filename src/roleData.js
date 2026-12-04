@@ -1,0 +1,82 @@
+// Sample values taken from the role designs, and the task lists for each role.
+export const roleData = {
+  Operations: {
+    title: 'Digital Operations Managers', subtitle: 'Oversee operations and drive efficiency.',
+    kpis: [
+      ['Operations Efficiency', '94.8%', '↑ 0.5%', 'Target', 'green'],
+      ['Service Requests', '362', '↓ 6%', 'Headphones', 'blue'],
+      ['Avg. Response', '2.5 hrs', '↓ 18%', 'AlarmClock', 'purple'],
+      ['Customer Satisfaction', '4.7/5', '↑ 0.1%', 'Star', 'orange'],
+    ],
+    scenario: 'The system flags an abnormal meter reading. Review the analyst’s findings, approve the correction and release the bill.',
+    tasks: [
+      ['Review Meter Exceptions', 'Check readings flagged as missing, negative or abnormal.', 'Readings'],
+      ['Approve Exceptions', 'Approve or reject corrective actions suggested by the system.', 'Case'],
+      ['Manage Billing Cycle', 'Review and release the monthly bill generation process.', 'Case'],
+      ['Monitor Bill Collection', 'Track paid, unpaid and overdue electricity bills.'],
+      ['Handle Customer Complaints', 'Review and assign customer complaints.'],
+      ['Manage Outages', 'Monitor power outages and coordinate response teams.'],
+      ['Monitor Operations', 'Check billing accuracy, pending tasks and service performance.'],
+    ],
+  },
+  Analyst: {
+    title: 'AI-Enabled Utility Analysts', subtitle: 'Analyze data. Get intelligent insights.',
+    kpis: [
+      ['Data Accuracy', '99.1%', '↑ 0.2%', 'ChartColumn', 'blue'],
+      ['Insights Generated', '18', '↑ 12%', 'Lightbulb', 'green'],
+      ['Avg. Resolution', '4.2 min', '↓ 20%', 'Clock', 'purple'],
+      ['Model Confidence', '96.7%', '↑ 1.1%', 'Star', 'orange'],
+    ],
+    scenario: 'A customer’s consumption suddenly rises by 210%. Investigate the pattern and recommend a meter inspection.',
+    tasks: [
+      ['Detect Consumption Spikes', 'Identify customers with unusually high electricity usage.', 'Case'],
+      ['Detect Zero Readings', 'Find meters reporting zero consumption unexpectedly.', 'Readings'],
+      ['Identify Possible Theft', 'Investigate suspicious consumption patterns.'],
+      ['Detect Meter Faults', 'Identify readings that may indicate faulty meters.'],
+      ['Analyze Revenue Leakage', 'Estimate potential losses from abnormal readings.'],
+      ['Forecast Electricity Demand', 'Predict future electricity consumption.'],
+      ['Rank Anomalies', 'Prioritize unusual readings by severity and financial impact.'],
+      ['Recommend Actions', 'Suggest review, correction or field inspection.', 'Case'],
+    ],
+  },
+  Infrastructure: {
+    title: 'Smart Infrastructure Specialists', subtitle: 'Monitor and maintain a reliable grid.',
+    kpis: [
+      ['Grid Availability', '99.3%', '↑ 0.1%', 'ShieldCheck', 'green'],
+      ['Active Assets', '12,480', '↑ 0.5%', 'UtilityPole', 'blue'],
+      ['Maintenance Due', '47', '↓ 8%', 'Wrench', 'purple'],
+      ['Grid Load', '68%', '→ 0%', 'Gauge', 'orange'],
+    ],
+    scenario: 'Twenty meters in Zone 2 go offline. Trace the communication issue, assign a field work order and update the status.',
+    tasks: [
+      ['Monitor Meter Health', 'Check online and offline meter status.'],
+      ['Diagnose Offline Meters', 'Identify why a meter stopped communicating.'],
+      ['Check Battery Status', 'Find meters with low battery levels.'],
+      ['Monitor Gateway Health', 'Identify communication gateway failures.'],
+      ['Trace Zone Dropouts', 'Locate areas where many meters lose connectivity.'],
+      ['Install New Connections', 'Register and commission newly installed meters.'],
+      ['Assign Field Work Orders', 'Assign technical issues to field technicians.', 'Case'],
+      ['Resolve Infrastructure Issues', 'Update device status after maintenance.', 'Case'],
+    ],
+  },
+  Automation: {
+    title: 'Automation Engineers', subtitle: 'Optimize and automate utility operations.',
+    kpis: [
+      ['Automation Efficiency', '92.5%', '↑ 1.2%', 'Settings', 'green'],
+      ['Active Workflows', '14', '↑ 2%', 'Network', 'blue'],
+      ['Tasks Completed', '1,240', '↑ 8%', 'CircleCheck', 'purple'],
+      ['System Uptime', '99.8%', '↑ 0.1%', 'Clock', 'orange'],
+    ],
+    scenario: 'Meters are reporting zero readings. Build a rule that flags them and creates a service ticket.',
+    tasks: [
+      ['Create Automation Rules', 'Define conditions and actions for utility operations.'],
+      ['Automate Zero Reading Alerts', 'Flag meters reporting zero readings.'],
+      ['Automate Billing', 'Trigger bill generation after reading validation.'],
+      ['Automate Payment Reminders', 'Send reminders for overdue bills.'],
+      ['Automate Ticket Creation', 'Create service tickets when specific issues occur.'],
+      ['Monitor Workflow Execution', 'Check whether workflows completed successfully.'],
+      ['Fix Failed Workflows', 'Identify and correct workflow errors.'],
+      ['Optimize Automation', 'Reduce manual work and improve efficiency.'],
+    ],
+  },
+}
