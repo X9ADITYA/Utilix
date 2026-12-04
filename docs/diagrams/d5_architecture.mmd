@@ -1,0 +1,12 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EFEBFF","primaryBorderColor":"#4A36C2","primaryTextColor":"#171044","lineColor":"#4A36C2","textColor":"#171044","background":"#FFFFFF","secondaryColor":"#FFFFFF","tertiaryColor":"#FFFFFF","fontFamily":"Arial"}}}%%
+flowchart LR
+    data["Offline inputs<br/>Seeded synthetic data<br/>JSON + Markdown knowledge"]
+    engine["Local Python engine<br/>Detection, explanations,<br/>human decisions, billing gate,<br/>knowledge retrieval"]
+    pages["Streamlit pages<br/>Home, review, billing,<br/>learning, dashboard, copilot"]
+    state["Session state<br/>Statuses + decision log"]
+    billing["Validated billing rows<br/>Clean or reviewed estimates"]
+    llm["Optional LLM rewrite<br/>Only when enabled and keyed"]
+    data --> engine --> pages
+    engine --> state
+    engine --> billing
+    llm -.-> engine

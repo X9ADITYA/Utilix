@@ -1,0 +1,13 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EFEBFF","primaryBorderColor":"#4A36C2","primaryTextColor":"#171044","lineColor":"#4A36C2","textColor":"#171044","background":"#FFFFFF","secondaryColor":"#FFFFFF","tertiaryColor":"#FFFFFF","fontFamily":"Arial"}}}%%
+flowchart LR
+    readings["Synthetic meter readings"] --> detect["Detection rules<br/>+ anomaly score"]
+    detect --> queue["Exception queue"]
+    queue --> explain["WHY / IMPACT / NEXT<br/>from local knowledge"]
+    explain --> human["Human review<br/>Accept / Edit / Reject"]
+    human --> gate{"No Pending<br/>exceptions?"}
+    gate -->|Yes| release["Validated data released"]
+    gate -->|No| queue
+    release --> billing["Simulated billing run"]
+    knowledge["Local knowledge<br/>rules + wording"] --> detect
+    knowledge --> explain
+    llm["Optional LLM rewrite<br/>opt-in only"] -.-> explain

@@ -61,6 +61,25 @@ def test_tariff_and_explanation_placeholders(demo_data):
     assert rollover["corrected_units"] == expected
 
 
+def test_detect_subtypes_and_impact_formulas(demo_data):
+    """Keep subtype labels and tariff-based impact formulas consistent."""
+    _, _, exceptions = demo_data
+    counts = exceptions["subtype"].value_counts().to_dict()
+    assert counts["POSSIBLE_ROLLOVER"] == 2
+    assert counts["POSSIBLE_METER_REPLACEMENT"] == 1
+    assert counts["READING_ERROR"] == 2
+    assert counts["SEASONAL_PATTERN_MATCH"] == 2
+    for row in exceptions.itertuples(index=False):
+        if row.exception_type in ("MISSING_READING", "NEGATIVE_CONSUMPTION"):
+            expected = tariff_bill(row.avg_units, row.customer_type)
+        else:
+            expected = (
+                tariff_bill(row.units_consumed, row.customer_type)
+                - tariff_bill(row.avg_units, row.customer_type)
+            )
+        assert row.estimated_impact_inr == pytest.approx(expected)
+
+
 def test_decision_transitions_and_log_shape(demo_data):
     """Exercise accept, reject, hold, re-read, and supervisor transitions."""
     _, knowledge, exceptions = demo_data
@@ -120,6 +139,21 @@ def test_billing_excludes_unresolved_and_never_bills_invalid_units(demo_data):
     assert can_release(resolved)[0] is True
 
 
+def test_billing_excludes_held_and_escalated(demo_data):
+    """Exclude exactly the items that remain held or escalated after review."""
+    data, _, exceptions = demo_data
+    reviewed = exceptions.copy()
+    reviewed["status"] = "Resolved"
+    reviewed.loc[reviewed.index[0], "status"] = "Held"
+    reviewed.loc[reviewed.index[1], "status"] = "Escalated"
+    billable, excluded = build_billing_run(
+        data["readings"], reviewed, data["customers"], "2026-11"
+    )
+    assert len(billable) == 498
+    assert set(excluded["meter_id"]) == set(reviewed.iloc[:2]["meter_id"])
+    assert len(excluded) == 2
+
+
 def test_challenge_scoring_and_learning_scoring(demo_data):
     """Build the required challenge size and validate learning score levels."""
     data, knowledge, exceptions = demo_data
@@ -127,7 +161,8 @@ def test_challenge_scoring_and_learning_scoring(demo_data):
     assert len(challenge) == 40
     assert int(challenge["is_faulty"].sum()) == 3
     faulty = challenge.loc[challenge["is_faulty"], "meter_id"].tolist()
-    assert score_challenge(faulty[:2] + [challenge.iloc[0]["meter_id"]], challenge)["found"] >= 2
+    score = score_challenge(faulty[:2] + ["MTR-NOT-FAULTY"], challenge)
+    assert score == {"found": 2, "false_alarms": 1, "missed": 1}
     scenario = knowledge["scenarios"][0]
     seasonal = knowledge["scenarios"][-1]
     assert seasonal["history"][0] == 2390
@@ -137,9 +172,10 @@ def test_challenge_scoring_and_learning_scoring(demo_data):
     assert result == {"points": 3, "max_points": 3, "feedback": [
         "Exception type: correct.", "Likely cause: correct.", "Best action: correct."
     ]}
-    assert summarise([{"points": 10, "max_points": 21}])["level"] == "Beginner"
-    assert summarise([{"points": 14, "max_points": 21}])["level"] == "Practitioner"
-    assert summarise([{"points": 17, "max_points": 21}])["level"] == "Ready"
+    assert summarise([{"points": 49, "max_points": 100}])["level"] == "Beginner"
+    assert summarise([{"points": 50, "max_points": 100}])["level"] == "Practitioner"
+    assert summarise([{"points": 79, "max_points": 100}])["level"] == "Practitioner"
+    assert summarise([{"points": 80, "max_points": 100}])["level"] == "Ready"
     explanation = explain(exceptions.iloc[0], data["readings"], knowledge)
     assert 0 <= score_decision(
         {"cause_id": "wrong", "action_id": "wrong", "treatment": "HOLD"},
@@ -171,6 +207,26 @@ def test_simulation_injection_is_copy_and_detectable(demo_data, exception_type):
         (detected["meter_id"] == clean_meter)
         & (detected["exception_type"] == exception_type)
     ]) == 1
+    repeated = inject_exception(
+        data["readings"], data["meters"], data["customers"],
+        clean_meter, exception_type, "2026-11", seed=1,
+    )
+    pd.testing.assert_frame_equal(updated, repeated)
+
+
+def test_simulation_rejects_unknown_input(demo_data):
+    """Reject unknown meter IDs and exception types explicitly."""
+    data, _, _ = demo_data
+    with pytest.raises(ValueError, match="Unknown meter"):
+        inject_exception(
+            data["readings"], data["meters"], data["customers"],
+            "MTR-DOES-NOT-EXIST", "MISSING_READING", "2026-11",
+        )
+    with pytest.raises(ValueError, match="Unknown exception type"):
+        inject_exception(
+            data["readings"], data["meters"], data["customers"],
+            "MTR-0001", "UNKNOWN", "2026-11",
+        )
 
 
 def test_copilot_retrieval_and_offline_fallback(demo_data, monkeypatch):

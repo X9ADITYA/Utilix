@@ -1,0 +1,8 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EFEBFF","primaryBorderColor":"#4A36C2","primaryTextColor":"#171044","lineColor":"#4A36C2","textColor":"#171044","background":"#FFFFFF","secondaryColor":"#FFFFFF","tertiaryColor":"#FFFFFF","fontFamily":"Arial"}}}%%
+flowchart LR
+    received["1. Meter data<br/>received"] -->     anomalies["2. Anomalies detected<br/>Manual today"]
+    anomalies --> flagged["3. Exceptions flagged<br/>Manual today"]
+    flagged --> validate["4. Operations validates<br/>Manual today"]
+    validate --> billing["5. Billing runs"]
+    classDef manual fill:#4A36C2,stroke:#2A1A80,color:#FFFFFF,stroke-width:3px
+    class anomalies,flagged,validate manual

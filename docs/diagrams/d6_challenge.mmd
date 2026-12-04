@@ -1,0 +1,12 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EFEBFF","primaryBorderColor":"#4A36C2","primaryTextColor":"#171044","lineColor":"#4A36C2","textColor":"#171044","background":"#FFFFFF","secondaryColor":"#FFFFFF","tertiaryColor":"#FFFFFF","fontFamily":"Arial"}}}%%
+flowchart LR
+    start["Start challenge"] --> manual["Manual sample<br/>40 readings, no flags"]
+    start --> assisted["Fresh assisted sample<br/>40 readings, flags + reasons"]
+    manual --> manualReview["Learner selects<br/>suspected faulty meters"]
+    assisted --> assistedReview["Learner reviews flags<br/>and explanations"]
+    manualReview --> score["Score both reviews"]
+    assistedReview --> score
+    score --> counts["Faults found<br/>False alarms<br/>Missed faults"]
+    counts --> compare["Compare time and<br/>review results"]
+    sample["Each sample: 3 faults<br/>and 37 clean readings"] -.-> manual
+    sample -.-> assisted

@@ -1,0 +1,19 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EFEBFF","primaryBorderColor":"#4A36C2","primaryTextColor":"#171044","lineColor":"#4A36C2","textColor":"#171044","background":"#FFFFFF","secondaryColor":"#FFFFFF","tertiaryColor":"#FFFFFF","fontFamily":"Arial"}}}%%
+flowchart LR
+    start["Current meter row"] --> missing{"Reading<br/>missing?"}
+    missing -->|Yes| consecutive{"Two missing<br/>cycles?"}
+    consecutive -->|Yes| missingHigh["MISSING_READING<br/>High"]
+    consecutive -->|No| missingMed["MISSING_READING<br/>Medium"]
+    missing -->|No| decrease{"Current below<br/>previous?"}
+    decrease -->|Yes| rollover{"Near register end,<br/>then near zero?"}
+    rollover -->|Yes| rolloverCase["NEGATIVE_CONSUMPTION<br/>POSSIBLE_ROLLOVER<br/>Corrected units"]
+    rollover -->|No| replaced{"Installed this<br/>billing period?"}
+    replaced -->|Yes| replacement["NEGATIVE_CONSUMPTION<br/>POSSIBLE_METER_REPLACEMENT"]
+    replaced -->|No| readingError["NEGATIVE_CONSUMPTION<br/>READING_ERROR"]
+    decrease -->|No| spike{"At least 100 units and<br/>above configured threshold?"}
+    spike -->|No| clean["Clean reading"]
+    spike -->|Yes| seasonal{"Within 1.3x of last year's<br/>same month?"}
+    seasonal -->|Yes| seasonalCase["ABNORMAL_SPIKE<br/>SEASONAL_PATTERN_MATCH<br/>Low"]
+    seasonal -->|No| high{"Ratio at least 4x or<br/>impact at least Rs 5,000?"}
+    high -->|Yes| highSpike["ABNORMAL_SPIKE<br/>High"]
+    high -->|No| medSpike["ABNORMAL_SPIKE<br/>Medium"]

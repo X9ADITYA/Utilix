@@ -1,0 +1,19 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EFEBFF","primaryBorderColor":"#4A36C2","primaryTextColor":"#171044","lineColor":"#4A36C2","textColor":"#171044","background":"#FFFFFF","secondaryColor":"#FFFFFF","tertiaryColor":"#FFFFFF","fontFamily":"Arial"}}}%%
+flowchart LR
+    pending["New exception<br/>Pending"] --> choice{"Human decision"}
+    choice -->|Accept or Edit| action{"Chosen billing action"}
+    action -->|Release or Estimate| resolved["Resolved"]
+    action -->|Hold| held["Held"]
+    choice -->|Reject with reason| escalated["Escalated"]
+    held --> reread["Confirmed re-read"]
+    reread --> resolved
+    escalated --> supervisor["Supervisor review"]
+    supervisor --> resolved
+    resolved --> gate{"Any Pending<br/>exceptions remain?"}
+    held --> gate
+    escalated --> gate
+    gate -->|Yes| blocked["Release blocked"]
+    gate -->|No| release["Release validated data"]
+    release --> billing["Billing run"]
+    held -.-> excluded["Held and Escalated rows<br/>stay excluded from billing"]
+    escalated -.-> excluded

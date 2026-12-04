@@ -106,10 +106,14 @@ def show_logo():
     ):
         if key not in st.session_state:
             st.session_state[key] = default
+    st.session_state.setdefault("_learner_mode_toggle", st.session_state["learner_mode"])
+    st.session_state.setdefault("_use_llm_toggle", st.session_state["use_llm"])
     logo_path = Path(__file__).resolve().parents[1] / "assets" / "utilix_logo.png"
     st.sidebar.image(str(logo_path), width=180)
-    st.sidebar.toggle("Learner mode", key="learner_mode")
-    st.sidebar.toggle("Use AI rewrite", key="use_llm")
+    st.sidebar.toggle("Learner mode", key="_learner_mode_toggle")
+    st.session_state["learner_mode"] = st.session_state["_learner_mode_toggle"]
+    st.sidebar.toggle("Use AI rewrite", key="_use_llm_toggle")
+    st.session_state["use_llm"] = st.session_state["_use_llm_toggle"]
     import os
 
     if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")):

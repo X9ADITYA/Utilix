@@ -1,0 +1,5 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EFEBFF","primaryBorderColor":"#4A36C2","primaryTextColor":"#171044","lineColor":"#4A36C2","textColor":"#171044","background":"#FFFFFF","secondaryColor":"#FFFFFF","tertiaryColor":"#FFFFFF","fontFamily":"Arial"}}}%%
+flowchart LR
+    manual["MANUAL REVIEW<br/><br/>Fresh 40-reading sample<br/>No flags or averages<br/>Learner selects suspected faults<br/><br/>Compare time, faults found,<br/>false alarms, and missed faults"]
+    assisted["ASSISTED REVIEW<br/><br/>Different fresh 40-reading sample<br/>Flags with WHY and NEXT STEP<br/>Learner reviews explanations<br/><br/>Compare time, faults found,<br/>false alarms, and missed faults"]
+    manual -->|"Compare with"| assisted

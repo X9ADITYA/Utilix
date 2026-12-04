@@ -1,0 +1,10 @@
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#EFEBFF","primaryBorderColor":"#4A36C2","primaryTextColor":"#171044","lineColor":"#4A36C2","textColor":"#171044","background":"#FFFFFF","secondaryColor":"#FFFFFF","tertiaryColor":"#FFFFFF","fontFamily":"Arial"}}}%%
+flowchart LR
+    case["Practice scenario or<br/>live pending exception"] --> evidence["Review reading history<br/>and case details"]
+    evidence --> answer["Learner chooses<br/>cause, action, treatment"]
+    answer --> score["Score against the<br/>decision knowledge"]
+    score --> feedback["Show points and<br/>plain-language feedback"]
+    feedback --> progress["Update learning progress"]
+    progress --> next["Try another case"]
+    next --> case
+    answer -.->|No automatic status change| human["Operational decisions<br/>remain with a human"]

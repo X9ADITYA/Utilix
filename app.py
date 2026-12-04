@@ -137,9 +137,11 @@ with st.expander("Inject a live exception", expanded=False):
                         refreshed.loc[index, "exception_id"] = f"EX-{next_id:04d}"
                 st.session_state.readings = new_readings
                 st.session_state.exceptions = refreshed
-                st.session_state.selected_exception_id = next(
-                    refreshed.loc[refreshed["meter_id"] == chosen_meter, "exception_id"],
-                    None,
+                injected_exception = refreshed.loc[
+                    refreshed["meter_id"] == chosen_meter, "exception_id"
+                ]
+                st.session_state.selected_exception_id = (
+                    injected_exception.iloc[0] if not injected_exception.empty else None
                 )
                 st.success(f"{fault_label} injected for {chosen_meter}.")
 
