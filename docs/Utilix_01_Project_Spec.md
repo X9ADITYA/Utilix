@@ -471,4 +471,4 @@ Feature freeze before Phase 5. Rename GridReady to Utilix everywhere, and replac
 - Consecutive missing: last cycle's current_reading is null; this cycle's previous_reading is the last actual reading. Recommend CHECK_COMMS (add this variant to decision.json).
 - Learner mode cause: single missing reading accepts any listed cause; default spike accepts LEAK_OR_LOAD or METER_FAULT; consecutive missing is COMMS.
 - Marking a re-read done requires a confirmed reading. Never bill negative or missing units.
-- Before vs After: assisted mode uses a different sample from manual mode.
+- Before vs After: both trainee rounds use the same 40 readings. The comparison reports trainee selections and detector flags separately, using planted labels to score each.

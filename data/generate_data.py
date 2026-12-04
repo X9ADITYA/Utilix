@@ -130,8 +130,8 @@ def _sample_accounts(rng, candidates, count, unavailable):
     return [eligible[int(index)] for index in indices]
 
 
-def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None):
-    """Generate and write synthetic customer, meter, reading, and truth data.
+def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, write_csv=True):
+    """Generate synthetic customer, meter, reading, and truth data.
 
     Args:
         seed: Random seed for reproducible data.
@@ -139,6 +139,7 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None):
             Residential/Commercial split.
         current_period: Current billing month in YYYY-MM format.
         rates: Optional fractions for missing, negative, and spike exceptions.
+        write_csv: Save the generated tables as CSV files when requested.
 
     Returns:
         A dictionary of DataFrames keyed by customers, meters, readings, and
@@ -486,14 +487,15 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None):
         ],
     )
 
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
-    for name, frame in (
-        ("customers", customers),
-        ("meters", meters),
-        ("readings", readings),
-        ("truth", truth),
-    ):
-        frame.to_csv(DATA_DIR / f"{name}.csv", index=False)
+    if write_csv:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        for name, frame in (
+            ("customers", customers),
+            ("meters", meters),
+            ("readings", readings),
+            ("truth", truth),
+        ):
+            frame.to_csv(DATA_DIR / f"{name}.csv", index=False)
 
     return {
         "customers": customers,

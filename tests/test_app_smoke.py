@@ -22,7 +22,9 @@ def test_app_and_all_pages_open_with_and_without_a_cycle(tmp_path, monkeypatch):
     )
     paths = [ROOT / "app.py"] + sorted((ROOT / "pages").glob("*.py"))
     for path in paths:
-        app = AppTest.from_file(str(path)).run(timeout=60)
+        app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=60)
+        if path.name != "app.py":
+            app.switch_page(path.relative_to(ROOT).as_posix()).run(timeout=60)
         assert len(app.exception) == 0, f"{path.name}: {app.exception}"
         for key, value in (
             ("cycle_loaded", True),
@@ -33,6 +35,7 @@ def test_app_and_all_pages_open_with_and_without_a_cycle(tmp_path, monkeypatch):
             ("decision_log", []),
             ("selected_exception_id", None),
             ("challenge_state", {}),
+            ("challenge_cycle", {"readings": data["readings"], "truth": data["truth"], "exceptions": exceptions}),
             ("learn_state", {}),
             ("chat_history", []),
             ("learner_mode", False),
@@ -80,6 +83,9 @@ def test_shared_sidebar_modes_update_persistent_session_values():
     app.run(timeout=60)
     assert app.session_state["learner_mode"] is True
     assert app.session_state["use_llm"] is True
+    app.switch_page("pages/7_Ask_Utilix.py").run(timeout=60)
+    assert app.session_state["learner_mode"] is True
+    assert app.session_state["use_llm"] is True
 
 
 def test_learner_mode_withholds_recommendation_until_submission(
@@ -112,10 +118,73 @@ def test_learner_mode_withholds_recommendation_until_submission(
     )
     assert "Recommended:" not in visible_text
     assert "Why was" not in visible_text
-    app.form_submit_button[0].click().run(timeout=60)
+    choices = ("LEAK_OR_LOAD", "RE_READ", "RELEASE")
+    for selector, choice in zip(app.selectbox, choices):
+        selector.select(choice)
+    next(button for button in app.button if button.label == "Submit my review").click().run(
+        timeout=60
+    )
     assert app.session_state["learn_state"]["shadow_results"]
     revealed_text = " ".join(
         item.value for collection in (app.markdown, app.info)
         for item in collection
     )
     assert "Recommended:" in revealed_text
+
+
+def test_start_case_loads_cycle_and_enters_a_review_without_revealing_answer():
+    app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=60)
+    next(button for button in app.button if button.label == "Start case").click().run(timeout=60)
+    assert len(app.exception) == 0
+    assert app.session_state["cycle_loaded"]
+    assert app.session_state["selected_exception_id"]
+    assert app.session_state["learner_mode"]
+    assert any(button.label == "Submit my review" for button in app.button)
+    assert not any("Recommended:" in item.value for item in app.markdown)
+
+    app.switch_page("app.py").run(timeout=60)
+    selected_id = app.session_state["selected_exception_id"]
+    app.session_state["learn_state"]["index"] = 2
+    app.session_state["learn_state"]["submitted_exceptions"] = [selected_id, "OTHER"]
+    next(button for button in app.button if button.label == "Restart case review").click().run(
+        timeout=60
+    )
+    assert app.session_state["selected_exception_id"] == selected_id
+    assert app.session_state["learn_state"]["index"] == 2
+    assert app.session_state["learn_state"]["submitted_exceptions"] == ["OTHER"]
+
+
+def test_before_after_reuses_sample_and_scores_empty_trainee_selection():
+    app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=60)
+    next(button for button in app.button if button.label == "Load cycle").click().run(timeout=60)
+    app.switch_page("pages/4_Before_vs_After.py").run(timeout=60)
+    assert not app.dataframe
+    next(button for button in app.button if button.label == "Start manual review").click().run(timeout=60)
+    original_rows = app.session_state["challenge_state"]["sample"]["meter_id"].tolist()
+    next(button for button in app.button if button.label == "Submit manual review").click().run(timeout=60)
+    next(button for button in app.button if button.label == "Start assisted review").click().run(timeout=60)
+    next(button for button in app.button if button.label == "Done reviewing").click().run(timeout=60)
+
+    assert len(app.exception) == 0
+    results = app.session_state["challenge_state"]
+    assert len(original_rows) == 40
+    assert original_rows == results["sample"]["meter_id"].tolist()
+    for key in ("manual_result", "assisted_result"):
+        assert results[key]["found"] == 0
+        assert results[key]["missed"] == 3
+
+
+def test_injecting_new_fault_invalidates_released_billing_preview():
+    app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=60)
+    next(button for button in app.button if button.label == "Load cycle").click().run(timeout=60)
+    app.switch_page("pages/3_Billing_Gate.py").run(timeout=60)
+    next(button for button in app.button if button.label.startswith("Simulate:")).click().run(timeout=60)
+    next(button for button in app.button if button.label == "Release to billing").click().run(timeout=60)
+    assert len(app.get("download_button")) == 1
+
+    app.switch_page("app.py").run(timeout=60)
+    next(button for button in app.button if button.label == "Inject exception").click().run(timeout=60)
+    app.switch_page("pages/3_Billing_Gate.py").run(timeout=60)
+    assert next(button for button in app.button if button.label == "Release to billing").disabled
+    assert not app.get("download_button")
+    assert not app.session_state["challenge_state"].get("billing_preview")

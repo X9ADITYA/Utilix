@@ -1,6 +1,5 @@
 """Template-based explanations grounded in Utilix decision knowledge."""
 
-import os
 import re
 from collections import Counter
 
@@ -113,13 +112,11 @@ def explain(exception_row, readings, knowledge):
 
 def rewrite_with_llm(text):
     """Rewrite text only with a configured provider and preserve its numbers."""
-    if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")):
-        return text
     from engine.llm import generate
 
     try:
         rewritten = generate(
-            "Rewrite for clarity in at most 3 sentences. Do not change any number, ID or unit. Do not add facts.",
+            "Rewrite for clarity. Keep the same number and order of lines, with at most 3 sentences total. Do not change any number, ID or unit. Do not add facts.",
             text,
         )
     except Exception:
@@ -130,3 +127,16 @@ def rewrite_with_llm(text):
     if Counter(number_pattern.findall(rewritten)) != Counter(number_pattern.findall(text)):
         return text
     return rewritten
+
+
+def rewrite_fields(fields):
+    """Rewrite the explanation together while preserving numeric facts in each field."""
+    original = list(fields.values())
+    rewritten = rewrite_with_llm("\n".join(original)).splitlines()
+    if len(rewritten) != len(original) or any(not line.strip() for line in rewritten):
+        return fields
+    numbers = re.compile(r"\d[\d,]*(?:\.\d+)?")
+    if any(Counter(numbers.findall(before)) != Counter(numbers.findall(after))
+           for before, after in zip(original, rewritten)):
+        return fields
+    return dict(zip(fields, rewritten))

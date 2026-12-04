@@ -7,7 +7,7 @@ import pytest
 
 import data.generate_data as generator
 from engine.billing import build_billing_run, can_release, tariff_bill
-from engine.challenge import build_challenge, score_challenge
+from engine.challenge import build_challenge, detector_flags, score_challenge
 from engine.copilot import answer, build_index, retrieve
 from engine.decisions import apply_decision, mark_reread_done, supervisor_decision
 from engine.detect import detect_exceptions
@@ -157,12 +157,20 @@ def test_billing_excludes_held_and_escalated(demo_data):
 def test_challenge_scoring_and_learning_scoring(demo_data):
     """Build the required challenge size and validate learning score levels."""
     data, knowledge, exceptions = demo_data
-    challenge = build_challenge(data["readings"], exceptions, data["customers"])
+    challenge = build_challenge(data["readings"], data["truth"], data["customers"])
     assert len(challenge) == 40
     assert int(challenge["is_faulty"].sum()) == 3
     faulty = challenge.loc[challenge["is_faulty"], "meter_id"].tolist()
     score = score_challenge(faulty[:2] + ["MTR-NOT-FAULTY"], challenge)
     assert score == {"found": 2, "false_alarms": 1, "missed": 1}
+    clean = challenge.loc[~challenge["is_faulty"], "meter_id"].iloc[0]
+    false_flag = exceptions.loc[exceptions["meter_id"] == faulty[2]].copy()
+    false_flag.loc[:, "meter_id"] = clean
+    detector_output = pd.concat([exceptions[exceptions["meter_id"].isin(faulty[:2])], false_flag])
+    flags = detector_flags(challenge, detector_output)
+    assert set(flags) == {*faulty[:2], clean}
+    assert score_challenge(flags, challenge) == {"found": 2, "false_alarms": 1, "missed": 1}
+    assert score_challenge([], challenge) == {"found": 0, "false_alarms": 0, "missed": 3}
     scenario = knowledge["scenarios"][0]
     seasonal = knowledge["scenarios"][-1]
     assert seasonal["history"][0] == 2390
@@ -232,6 +240,7 @@ def test_simulation_rejects_unknown_input(demo_data):
 def test_copilot_retrieval_and_offline_fallback(demo_data, monkeypatch):
     """Answer from local sources and rank the rollover glossary entry first."""
     _, knowledge, _ = demo_data
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     index = build_index(knowledge)
@@ -240,15 +249,77 @@ def test_copilot_retrieval_and_offline_fallback(demo_data, monkeypatch):
     result = answer("What is a rollover?", knowledge)
     assert result["answer"]
     assert result["sources"]
-    unknown = answer("Who won the cricket match?", knowledge)
-    assert unknown["answer"] == "I don't have that in the Utilix knowledge base."
+    for question in ("Who won the cricket match?", "How should I cook a meter for dinner?"):
+        unknown = answer(question, knowledge)
+        assert "Ask me about electricity utility work" in unknown["answer"]
+        assert not unknown["sources"]
+
+    for question, term in (
+        ("What is AMI?", "Advanced Metering Infrastructure"),
+        ("What is VEE?", "validation, estimation, and editing"),
+        ("What is a distribution feeder?", "medium-voltage electricity"),
+        ("What is a voltage regulator?", "keep voltage within the intended range"),
+        ("Difference between MDMS and CIS?", "customer information system"),
+        ("Is zero usage the same as a missing reading?", "no usable value"),
+        ("What do I check first?", "Confirm the meter ID"),
+    ):
+        response = answer(question, knowledge)
+        assert term in response["answer"]
+        assert response["sources"] and not response["used_llm"]
+    assert "Exception Queue" in answer("Why was MTR-9999 flagged?", knowledge)["answer"]
 
 
 def test_llm_fallback_and_rewrite_number_guard(monkeypatch):
     """Keep local output when no key exists or a rewrite changes a number."""
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     assert generate_llm("system", "prompt") is None
     monkeypatch.setenv("OPENAI_API_KEY", "synthetic-test-key")
     monkeypatch.setattr("engine.llm.generate", lambda *args, **kwargs: "There are 18,601 units.")
     assert rewrite_with_llm("There are 18,600 units.") == "There are 18,600 units."
+
+
+def test_gemini_uses_flash_lite_and_falls_back_on_billing_error(demo_data, monkeypatch):
+    import json
+    from io import BytesIO
+    from urllib.error import HTTPError
+
+    from engine import llm
+    from engine.explain import rewrite_fields
+
+    monkeypatch.setenv("GEMINI_API_KEY", "synthetic-test-key")
+    monkeypatch.setenv("OPENAI_API_KEY", "different-test-key")
+    requests = []
+
+    def successful_request(request, timeout):
+        requests.append(request)
+        assert timeout == 8
+        return BytesIO(json.dumps({"candidates": [{"finishReason": "STOP", "content": {
+            "parts": [{"text": "hidden", "thought": True}, {"text": "A rollover resets the meter register."}]
+        }}]}).encode())
+
+    monkeypatch.setattr(llm, "urlopen", successful_request)
+    _, knowledge, _ = demo_data
+    result = answer("What is a rollover?", knowledge)
+    assert result["provider"] == "Gemini"
+    assert result["answer"] == "A rollover resets the meter register."
+    assert len(requests) == 1
+    request = requests[0]
+    assert request.full_url.endswith("/gemini-3.5-flash-lite:generateContent")
+    assert request.get_header("X-goog-api-key") == "synthetic-test-key"
+    assert json.loads(request.data)["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "MINIMAL"}
+    general = answer("What does a load tap changer do on a transformer?", knowledge)
+    assert general["used_llm"] and general["sources"] == ["General utility guidance"]
+    assert len(requests) == 2
+
+    def insufficient_credits(request, **_):
+        raise HTTPError(request.full_url, 402, "Payment required", {}, None)
+
+    monkeypatch.setattr(llm, "urlopen", insufficient_credits)
+    assert answer("What is a rollover?", knowledge)["used_llm"] is False
+    fields = {"why": "Usage rose to 744 units.", "impact": "Estimated cost is 500 rupees."}
+    assert rewrite_fields(fields) == fields
+
+    monkeypatch.setattr(llm, "generate", lambda *_: "Usage rose to 500 units.\nEstimated cost is 744 rupees.")
+    assert rewrite_fields(fields) == fields

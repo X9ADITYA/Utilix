@@ -7,7 +7,7 @@ from data.generate_data import generate
 from engine.detect import detect_exceptions
 from engine.knowledge import load_knowledge
 from engine.simulation import inject_exception, list_clean_meters
-from engine.ui import apply_theme_css, show_logo
+from engine.ui import apply_theme_css, prioritise_exceptions, show_logo
 
 
 st.set_page_config(page_title="Utilix", page_icon="⚡", layout="wide")
@@ -31,7 +31,7 @@ for key, default in (
         st.session_state[key] = default
 
 show_logo()
-st.sidebar.caption("Meter-to-bill exception workflow")
+st.sidebar.caption("Rules flag readings, and people make billing decisions.")
 if st.sidebar.button("Reset demo", width="stretch"):
     for key in list(st.session_state.keys()):
         del st.session_state[key]
@@ -40,7 +40,10 @@ if st.sidebar.button("Reset demo", width="stretch"):
 st.image("assets/utilix_logo.png", width=340)
 st.title("Utilix")
 st.subheader("Detect the Flaw, Transform the Flow.")
-st.write("Review unusual meter readings, make a human decision, and release only validated data to billing.")
+st.write(
+    "Your shift starts as a utility billing cycle closes. Investigate a flagged reading, "
+    "decide what to do, and release only validated data to billing."
+)
 cycle_period = st.selectbox("Billing cycle", ["2026-11"], index=0, disabled=True)
 
 st.markdown(
@@ -54,6 +57,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+case_entry = st.container()
+
 with st.expander("Simulation settings", expanded=False):
     accounts = st.slider("Number of synthetic accounts", 100, 1000, 500, step=100)
     seed = st.number_input("Seed", min_value=0, max_value=999999, value=42)
@@ -61,12 +66,15 @@ with st.expander("Simulation settings", expanded=False):
     negative_rate = st.slider("Negative readings (%)", 0.0, 10.0, 1.0, 0.5) / 100
     spike_rate = st.slider("Abnormal spikes (%)", 0.0, 15.0, 2.0, 0.5) / 100
     generate_button = st.button("Generate new cycle", type="primary")
-load_button = st.button("Load cycle", type="primary")
+load_button = not st.session_state.cycle_loaded and st.button("Load cycle", type="primary")
 
 def load_cycle(seed_value, account_count, rates):
     """Generate a synthetic billing cycle and store its detected exceptions."""
     with st.spinner("Generating synthetic readings and checking for exceptions..."):
-        data = generate(seed=seed_value, n_accounts=account_count, current_period=cycle_period, rates=rates)
+        data = generate(
+            seed=seed_value, n_accounts=account_count, current_period=cycle_period,
+            rates=rates, write_csv=False,
+        )
         detected = detect_exceptions(
             data["readings"], data["customers"], data["meters"],
             load_knowledge(), cycle_period,
@@ -78,9 +86,33 @@ def load_cycle(seed_value, account_count, rates):
     st.session_state.exceptions = detected
     st.session_state.decision_log = []
     st.session_state.selected_exception_id = None
+    st.session_state.pop("learner_replay_id", None)
     st.session_state.challenge_state = {}
-    st.session_state.learn_state = {}
+    st.session_state.challenge_cycle = {
+        "readings": data["readings"],
+        "truth": data["truth"],
+        "exceptions": detected,
+    }
+    # Lab practice is independent of the case IDs a new cycle generates.
+    st.session_state.learn_state.pop("shadow_results", None)
+    st.session_state.learn_state.pop("submitted_exceptions", None)
     st.toast(f"Cycle loaded: {len(data['customers'])} accounts and {len(detected)} exceptions.")
+
+
+def open_case(use_current_case=False):
+    """Enter the learner review at the current or highest-priority pending case."""
+    exceptions = st.session_state.exceptions
+    selected_id = st.session_state.selected_exception_id if use_current_case else None
+    if selected_id not in set(exceptions["exception_id"]):
+        pending = prioritise_exceptions(exceptions[exceptions["status"] == "Pending"])
+        selected_id = pending.iloc[0]["exception_id"] if not pending.empty else None
+    st.session_state.selected_exception_id = selected_id
+    if selected_id is None:
+        st.info("There are no pending cases in this cycle. Open the queue to review earlier decisions.")
+        return
+    st.session_state.learner_mode = True
+    st.session_state["_learner_mode_target"] = True
+    st.switch_page("pages/2_Exception_Detail.py")
 
 
 if load_button:
@@ -90,6 +122,29 @@ if generate_button:
         int(seed), int(accounts),
         {"missing": missing_rate, "negative": negative_rate, "spike": spike_rate},
     )
+
+selected_id = st.session_state.selected_exception_id
+if st.session_state.cycle_loaded and selected_id:
+    case_column, restart_column = case_entry.columns([3, 2])
+    if case_column.button("Resume case", type="primary"):
+        open_case(use_current_case=True)
+    with restart_column.popover("Restart case"):
+        st.write("Answer this case again. Saved utility decisions and other training progress are kept.")
+        if st.button("Restart case review"):
+            learning = st.session_state.learn_state
+            learning["submitted_exceptions"] = [
+                value for value in learning.get("submitted_exceptions", []) if value != selected_id
+            ]
+            learning["shadow_results"] = [
+                result for result in learning.get("shadow_results", [])
+                if result["exception_id"] != selected_id
+            ]
+            st.session_state.learner_replay_id = selected_id
+            open_case(use_current_case=True)
+elif case_entry.button("Start case", type="primary"):
+    if not st.session_state.cycle_loaded:
+        load_cycle(42, 500, None)
+    open_case()
 
 with st.expander("Inject a live exception", expanded=False):
     if not st.session_state.cycle_loaded:
@@ -135,6 +190,7 @@ with st.expander("Inject a live exception", expanded=False):
                 for index, exception in refreshed.iterrows():
                     if exception["meter_id"] == chosen_meter:
                         refreshed.loc[index, "exception_id"] = f"EX-{next_id:04d}"
+                st.session_state.challenge_state.pop("billing_preview", None)
                 st.session_state.readings = new_readings
                 st.session_state.exceptions = refreshed
                 injected_exception = refreshed.loc[
@@ -150,11 +206,11 @@ if st.session_state.cycle_loaded:
     current = st.session_state.readings[
         st.session_state.readings["billing_period"] == "2026-11"
     ]
-    valid_records = int(current["current_reading"].notna().sum())
+    available_readings = int(current["current_reading"].notna().sum())
     clean_count = len(current) - len(exceptions)
     columns = st.columns(4)
-    columns[0].metric("Records received", len(current))
-    columns[1].metric("Valid readings", valid_records)
+    columns[0].metric("Accounts in cycle", len(current))
+    columns[1].metric("Readings received", available_readings)
     columns[2].metric("Clean readings", clean_count)
     columns[3].metric("Exceptions flagged", len(exceptions))
     if not exceptions.empty:

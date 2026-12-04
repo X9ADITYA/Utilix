@@ -17,3 +17,15 @@ Validated readings are sent to billing; held or unresolved cases stay out. Billi
 
 ## Next workflows
 Service requests and field operations could be connected later so a re-read request and its confirmed reading are tracked together. They are outside this simulator.
+
+## First checks for a flagged reading
+Confirm the meter ID, account, billing period, and reading date. Compare the prior and current register values and the same season in the usage history. Check for a communication failure, rollover, or meter replacement if the data points that way. Request a field re-read when the available evidence cannot explain the reading.
+
+## Field re-read and work order
+The operations reviewer records why a field re-read is needed and keeps the affected bill on hold. The technician confirms the meter identity, reading, and date. The reviewer compares the field result with the original record, records a correction if supported, and decides when to release the bill.
+
+## Billing gate and human decision
+Utilix keeps release blocked while any exception is pending. Held and escalated cases stay out of the billing run. An operator reviews the explanation, decides whether to accept, edit, or reject the recommendation, and records the outcome. Rules and optional AI wording help the reviewer understand the case.
+
+## Utilix prototype walkthrough
+Utilix is a training simulator for utility meter-to-bill work. Start case loads a synthetic billing cycle and opens a flagged reading for review. Learner mode lets you make your own judgment before seeing the recommendation. Before vs After uses the same readings in both rounds and reports trainee selections separately from detector flags.

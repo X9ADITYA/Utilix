@@ -1,5 +1,12 @@
 # Utilix QA report
 
+## Competition fix verification
+
+**25 tests passed** on Python 3.10. New coverage checks direct case entry, case-review restart, the shared 40-reading sample, separate trainee and detector scores, and invalidation of a stale billing CSV.
+
+Browser check: from a fresh session, Start case opened learner review. In Before vs After, submitting no assisted selections recorded zero trainee finds and three misses. The rule-based detector independently reported three finds on the same sample.
+
+
 ## Result
 
 **PASS - 22 tests passed.** The app was exercised with deterministic synthetic data, with and without a loaded billing cycle. Manual browser review used Edge at 1920 x 1080 and 100% zoom. All requested screenshots are 1920 x 1080.

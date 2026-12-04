@@ -22,7 +22,7 @@ No. Streamlit, the rule engine, simulated data, templates, and knowledge search 
 A future pilot could connect validated inputs, field re-reads, and billing systems through approved interfaces, then add rules and knowledge for more exception types. This prototype does not connect to real systems.
 
 **Have time or billing savings been proven?**  
-No. The challenge measures review time and fault-finding on synthetic samples. Those are prototype comparisons, not production results. A real pilot would need agreed baselines and measured outcomes.
+No. The trainee reviews the same 40 synthetic readings twice. We record the trainee’s time and selections in each round and compare the detector’s own flags with the planted faults separately. Seeing the sample twice can affect the result. A real pilot would need agreed baselines and measured outcomes.
 
 **What happens when a reading looks like a rollover?**  
 Utilix labels the pattern, calculates corrected units using the meter register limit, and recommends a review action. A person still confirms the decision.

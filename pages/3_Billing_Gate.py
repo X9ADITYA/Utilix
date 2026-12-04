@@ -47,6 +47,7 @@ with st.expander("Demo shortcuts"):
             )
         st.session_state.exceptions = updated
         st.session_state.decision_log = log
+        st.session_state.challenge_state.pop("billing_preview", None)
         st.rerun()
 
 if st.button("Release to billing", type="primary", disabled=not allowed):
@@ -55,7 +56,7 @@ if st.button("Release to billing", type="primary", disabled=not allowed):
     )
 
 preview = st.session_state.challenge_state.get("billing_preview")
-if preview is not None:
+if allowed and preview is not None:
     billable, excluded = preview
     st.markdown("### Billing preview")
     st.dataframe(billable, hide_index=True, width="stretch")

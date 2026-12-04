@@ -44,7 +44,7 @@ if state["complete"]:
     else:
         state["post"] = summary
         st.metric(
-            "Improvement",
+            "Change on repeat attempt",
             f"{summary['percent'] - state.get('pre', summary)['percent']:+.0f} percentage points",
         )
     st.stop()
@@ -56,7 +56,7 @@ st.subheader(scenario["title"])
 st.write(f"**Customer:** {scenario['customer_type']} · **Zone:** {scenario['zone']}")
 figure = go.Figure(go.Bar(
     x=[f"Month {index}" for index in range(1, 13)],
-    y=[value if value is not None else 0 for value in scenario["history"]],
+    y=scenario["history"],
     marker_color="#D4CBFA",
 ))
 figure.add_hline(y=sum(value for value in scenario["history"] if value is not None) / max(

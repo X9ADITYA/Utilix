@@ -79,12 +79,23 @@ def money(inr):
     return f"₹{inr:,.0f}"
 
 
+def prioritise_exceptions(exceptions):
+    """Put higher-severity cases first, then compare estimated bill impact."""
+    severity_order = {"High": 0, "Medium": 1, "Low": 2}
+    return (
+        exceptions.assign(_severity=exceptions["severity"].map(severity_order))
+        .sort_values(["_severity", "estimated_impact_inr"], ascending=[True, False])
+        .drop(columns="_severity")
+    )
+
+
 def require_cycle_loaded():
     """Stop the current page with a friendly message if no cycle is loaded."""
     import streamlit as st
 
     if not st.session_state.get("cycle_loaded", False):
         st.info("Load a billing cycle first to use this page.")
+        st.page_link("app.py", label="Go to case setup")
         st.stop()
 
 
@@ -106,15 +117,22 @@ def show_logo():
     ):
         if key not in st.session_state:
             st.session_state[key] = default
-    st.session_state.setdefault("_learner_mode_toggle", st.session_state["learner_mode"])
-    st.session_state.setdefault("_use_llm_toggle", st.session_state["use_llm"])
     logo_path = Path(__file__).resolve().parents[1] / "assets" / "utilix_logo.png"
     st.sidebar.image(str(logo_path), width=180)
-    st.sidebar.toggle("Learner mode", key="_learner_mode_toggle")
-    st.session_state["learner_mode"] = st.session_state["_learner_mode_toggle"]
-    st.sidebar.toggle("Use AI rewrite", key="_use_llm_toggle")
-    st.session_state["use_llm"] = st.session_state["_use_llm_toggle"]
-    import os
+    if "_learner_mode_target" in st.session_state:
+        st.session_state["learner_mode"] = st.session_state.pop("_learner_mode_target")
 
-    if not (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY")):
-        st.sidebar.caption("AI rewrite is offline; templates still work.")
+    def persist_toggle(setting, widget):
+        st.session_state[setting] = st.session_state[widget]
+
+    for setting, label in (("learner_mode", "Learner mode"), ("use_llm", "Use optional hosted AI wording")):
+        widget = f"_{setting}_toggle"
+        st.session_state[widget] = st.session_state[setting]
+        st.sidebar.toggle(label, key=widget, on_change=persist_toggle, args=(setting, widget))
+    from engine.llm import configured_provider
+
+    provider = configured_provider()
+    if provider:
+        st.sidebar.caption(f"Optional hosted provider: {provider}.")
+    else:
+        st.sidebar.caption("Local explanations and knowledge lookup are available offline.")

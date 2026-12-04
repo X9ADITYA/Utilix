@@ -1,12 +1,12 @@
 """Ask questions grounded in the local Utilix knowledge repository."""
 
-import os
 import re
 
 import streamlit as st
 
 from engine.copilot import answer
 from engine.knowledge import load_knowledge
+from engine.llm import configured_provider
 from engine.ui import apply_theme_css, show_logo
 
 
@@ -16,69 +16,61 @@ show_logo()
 st.title("Ask Utilix")
 st.write("Ask about meter readings, exceptions, and the billing process.")
 history = st.session_state.chat_history
+exceptions = st.session_state.get("exceptions") if st.session_state.cycle_loaded else None
+selected_id = st.session_state.selected_exception_id
 selected = None
-if "selected_exception_id" in st.session_state and st.session_state.selected_exception_id:
-    selected = st.session_state.exceptions[
-        st.session_state.exceptions["exception_id"] == st.session_state.selected_exception_id
-    ]
-    if not selected.empty:
-        st.info(f"Selected exception: {selected.iloc[0]['exception_id']} · {selected.iloc[0]['meter_id']}")
-is_configured = bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY"))
-st.caption(f"AI rewrite: {'on' if st.session_state.use_llm and is_configured else 'off'}")
-if not is_configured:
-    st.caption("No AI key configured. Answers use the local knowledge base.")
+if exceptions is not None and selected_id:
+    rows = exceptions[exceptions["exception_id"] == selected_id]
+    if not rows.empty:
+        selected = rows.iloc[0]
+        st.info(f"Selected exception: {selected['exception_id']} · {selected['meter_id']}")
+
+provider = configured_provider() if st.session_state.use_llm else None
+st.caption(f"Optional hosted AI: {provider}" if provider else "Using the local knowledge repository.")
 st.caption("Utilix advises. People decide.")
 
+
+def ask(question):
+    row = selected
+    reference = re.search(r"\b(MTR|EX|ACC)-\d+\b", question, re.IGNORECASE)
+    if reference and exceptions is not None:
+        field = {"MTR": "meter_id", "EX": "exception_id", "ACC": "account_id"}[reference[1].upper()]
+        matches = exceptions[exceptions[field].str.upper() == reference[0].upper()]
+        row = matches.iloc[0] if len(matches) == 1 else None
+    result = answer(
+        question, load_knowledge(), row,
+        st.session_state.readings if row is not None else None,
+    )
+    history.extend([{"role": "user", "content": question}, {"role": "assistant", **result}])
+    st.rerun()
+
+
 suggestions = [
-    "Why was this exception flagged?",
     "What is a rollover?",
+    "What is AMI?",
+    "Is zero usage the same as a missing reading?",
+    "How do I start a case?",
+] if selected is None else [
+    "Why was this exception flagged?",
     "What should I check first?",
-    "How would a fresher verify this?",
+    "What is a rollover?",
+    "What is VEE?",
 ]
-suggestion_columns = st.columns(4)
-for column, question in zip(suggestion_columns, suggestions):
+for column, question in zip(st.columns(4), suggestions):
     if column.button(question):
-        history.append({"role": "user", "content": question})
-        result = answer(
-            question,
-            load_knowledge(),
-            selected.iloc[0] if selected is not None and not selected.empty else None,
-            st.session_state.readings if selected is not None and not selected.empty else None,
-        )
-        history.append({"role": "assistant", **result})
-        st.rerun()
+        ask(question)
 
 for item in history:
     with st.chat_message(item["role"]):
         st.write(item["content"] if item["role"] == "user" else item["answer"])
         if item["role"] == "assistant":
-            st.caption("Sources: " + (", ".join(item["sources"]) if item["sources"] else "None"))
-question = st.chat_input("Ask a question")
+            wording = item.get("provider") or "local"
+            st.caption(f"Answer wording: {wording}")
+            if item["sources"]:
+                st.caption("Sources: " + ", ".join(item["sources"]))
+question = st.chat_input("Ask a meter-to-bill question")
 if question:
-    history.append({"role": "user", "content": question})
-    selected_id = st.session_state.get("selected_exception_id")
-    selected = st.session_state.exceptions[
-        st.session_state.exceptions["exception_id"] == selected_id
-    ] if selected_id and st.session_state.get("cycle_loaded") else None
-    exception_row = selected.iloc[0] if selected is not None and not selected.empty else None
-    meter_match = re.search(r"\bMTR-\d+\b", question, re.IGNORECASE)
-    if (
-        exception_row is None
-        and meter_match
-        and st.session_state.get("cycle_loaded")
-    ):
-        matching = st.session_state.exceptions[
-            st.session_state.exceptions["meter_id"].str.upper()
-            == meter_match.group(0).upper()
-        ]
-        if not matching.empty:
-            exception_row = matching.iloc[0]
-    result = answer(
-        question, load_knowledge(), exception_row,
-        st.session_state.readings if exception_row is not None else None,
-    )
-    history.append({"role": "assistant", **result})
-    st.rerun()
+    ask(question)
 if st.button("Clear chat"):
     st.session_state.chat_history = []
     st.rerun()

@@ -10,7 +10,7 @@ Why it matters for the bill: the difference between two register readings gives 
 
 ## Rollover
 A rollover happens when a register reaches its maximum and starts again from zero.
-Why it matters for the bill: the raw difference looks negative, so the wrap-around must be checked before billing.
+Why it matters for the bill: the raw difference looks negative. Verify the meter register maximum and its previous and current readings. With a register that resets to zero, usage equals the maximum plus one, minus the previous reading, plus the current reading. Record the correction before billing.
 
 ## Meter replacement
 A meter replacement is the removal of one meter and installation of another.
@@ -47,3 +47,36 @@ Why it matters for the bill: it is the quantity used to calculate the energy cha
 ## Average consumption
 Average consumption is the typical use over a set of earlier billing cycles.
 Why it matters for the bill: it helps spot unusual readings and supports a clearly marked estimate.
+
+## AMI and AMR
+Advanced Metering Infrastructure (AMI) connects smart meters to a utility's data systems and can support two-way communication. Automated Meter Reading (AMR) usually refers to one-way collection. If a reading is missing, check whether data was received before treating the account as having zero use. [U.S. Department of Energy](https://eere.energy.gov/energydataguide/step4.shtml)
+
+## Head-end system and gateway
+A head-end system receives reports from meters or their communication network and forwards readings and events to meter data management. Some deployments use gateways or collectors to relay readings from several meters. If many meters stop reporting together, check shared communication equipment. [Oracle Utilities MDM overview](https://docs.oracle.com/en/industries/utilities/rate-cloud/2610/rcs-user-guides/x1_c2moverivew_mdm_overview.html)
+
+## VEE
+VEE stands for validation, estimation, and editing. Validation checks received readings for problems. Estimation fills a gap using an approved method. Editing records a correction when evidence supports it. A review trail records what reached billing. [Oracle Utilities VEE](https://docs.oracle.com/en/industries/energy-water/meter-data-management/25011/mdm-user-guides/Topics/D1_BG_About_VEE.html)
+
+## Interval data and cumulative readings
+Interval data records use over successive time blocks and helps show when demand changed. A cumulative register records a running total. In Utilix, subtract the prior register reading from the new one to get cycle usage after verifying both came from the same meter and register. [U.S. Department of Energy](https://www.energy.gov/cmei/femp/energy-management-information-system-capabilities)
+
+## Service point and account
+The service point is the physical location where the utility delivers service and associates a meter. A customer account holds billing and tariff information. A meter can be replaced at the same service point while the customer account stays active. [Oracle Utilities overview](https://docs.oracle.com/en/industries/energy-water/meter-solution-cloud-service/2510/mscs-user-guides/Topics/D1_AG_Overview_181.html)
+
+## Meter data management and customer information
+The meter data management system (MDM or MDMS) maintains readings, validates use, and prepares usage for billing. The customer information system (CIS) maintains customer accounts and billing details. It uses validated usage and the account tariff to calculate the amount owed. [Oracle Utilities overview](https://docs.oracle.com/en/industries/energy-water/meter-solution-cloud-service/2510/mscs-user-guides/Topics/D1_AG_Overview_181.html)
+
+## Missing reading versus zero usage
+A missing reading means no usable value arrived for the cycle. Zero usage means the received and verified register reading is unchanged. Check communications or get a field re-read for a missing value. For a true zero, check whether the premises were inactive and whether the value matches the other evidence.
+
+## Seasonal spike
+Compare a spike with the same period last year and check for a change in operating hours or equipment. A similar seasonal pattern can explain a high reading. An unexplained increase needs verification before an operator releases it.
+
+## Residential and commercial accounts
+A utility can bill homes, businesses, and industrial sites. The tariff and operating pattern can differ by account. In Utilix, residential and commercial accounts and all displayed tariffs are synthetic.
+
+## Distribution feeder and substation
+A primary distribution feeder carries medium-voltage electricity from a distribution substation toward local distribution transformers. Those transformers lower the voltage for the circuits that serve homes and businesses. A feeder can affect a group of customers, while a billing exception refers to a particular reading or account. [U.S. Department of Energy](https://www.energy.gov/sites/prod/files/2015/12/f28/united-states-electricity-industry-primer.pdf#page=23)
+
+## Voltage regulator
+A voltage regulator helps keep voltage within the intended range as demand changes. A utility can use regulators at substations or along distribution feeders. For billing review, a voltage event can provide context, while the actual meter readings and their timestamps provide the evidence used to validate consumption. [U.S. Department of Energy](https://www.energy.gov/sites/prod/files/2015/12/f28/united-states-electricity-industry-primer.pdf#page=23)

@@ -11,7 +11,7 @@
 
 3. Open `http://localhost:8501` in Edge or Chrome at 100% zoom and 1920 x 1080.
 4. Confirm **Use AI rewrite** is off. Load the default cycle, then return to Home. The cycle is synthetic and repeatable.
-5. Keep `docs/screenshots/` and `FAQ.md` ready as fallbacks. Do not select Reset demo during the live walkthrough.
+5. Keep `docs/screenshots/` and `FAQ.md` ready as fallbacks. Use an updated capture for Before vs After once the team has recorded the repaired comparison.
 
 ## Three-minute walkthrough
 
@@ -19,13 +19,14 @@
 
 - **Click:** **app** (Home) in the sidebar, then **Load cycle**.
 - **Say:** "I'm the Digital Operations Manager, and the billing cycle is closing. This synthetic cycle has 500 accounts and 30 planted exceptions."
-- **Show:** 500 records received, 485 readings received, 470 clean readings, 30 exceptions.
+- **Show:** 500 accounts in the cycle, 485 readings received, 470 clean readings, and 30 exceptions.
+- **Training entry:** On Home, **Start case** opens the first learner review directly. **Resume case** returns to the selected case.
 
 ### 0:15-0:35 - Find the highest-risk case
 
 - **Click:** **Exception Queue** in the sidebar. Point out that High severity and higher impact are listed first.
 - **Click:** Select `EX-0001` in **Open an exception**, then **Open detail**; use **Exception Detail** in the sidebar if needed.
-- **Say:** "The system brings the largest risk to the top, but it does not decide the case."
+- **Say:** "Rules and historical comparisons flag readings. An optional anomaly score adds context. The team still decides what happens to each case."
 - **Show:** WHY, IMPACT, NEXT STEP, and the recommended action.
 
 ### 0:35-0:55 - Record human decisions
@@ -59,12 +60,12 @@
 
 - **Click:** **Before vs After** -> **Manual review** -> **Start manual review**.
 - **Click:** Select the readings you believe are faulty, then **Submit manual review**.
-- **Click:** **Assisted review** -> **Start assisted review**. Review the flags and WHY/NEXT STEP details, then click **Done reviewing**.
-- **Say:** "These are different 40-reading samples, each with three faults. The comparison reports time, found faults, false alarms, and missed faults."
+- **Click:** **Assisted review** -> **Start assisted review**. Review the detector’s flags and explanations, select the readings you would investigate, then click **Done reviewing**.
+- **Say:** "Both rounds use the same 40 synthetic readings. We report the trainee’s selections and time for each round, and score the detector’s own flags separately against planted faults. The second round is a walkthrough on familiar data, so these results don’t prove time savings."
 
 ### 2:10-2:25 - Show learning feedback
 
-- **Click:** **Learning Mode**. On the first scenario, keep the correct default choices and select **Check my answer**.
+- **Click:** **Learning Mode**. On the first scenario, choose **Missing reading**, meter access as the likely cause, and a field re-read as the next action. Select **Check my answer**.
 - **Say:** "Each answer gets up to three points and a short explanation. The full competency level appears after completing all seven scenarios; that longer assessment can continue after this three-minute overview."
 
 ### 2:25-2:40 - Ask the copilot
@@ -85,7 +86,7 @@
 - **The release button is disabled:** This is the intended safety gate. Review the Pending count. Use the Demo shortcuts action only to accelerate the walkthrough, then release.
 - **The LLM is unavailable or no key is configured:** Leave **Use AI rewrite** off. Say: "The deterministic rules, templates, and local knowledge search work without a hosted model."
 - **The live injection is not available:** Confirm a cycle is loaded and select a meter from **Clean meter**. If no clean meter remains, use `control_room_live_injection.png`.
-- **The app or browser fails:** Use the screenshots in `docs/screenshots/` and the prepared two-minute recording. Do not claim that a screenshot is a live run.
+- **The app or browser fails:** Use the screenshots in `docs/screenshots/` and the two-minute recording if the team has prepared one. Do not claim that a screenshot is a live run.
 
 ## Pitch deck edits
 
@@ -94,8 +95,8 @@ No presentation file is included in this repository; apply these edits to the co
 1. Replace every `GridReady` reference with `Utilix`; use the supplied logo and the exact tagline **"Detect the Flaw, Transform the Flow."**
 2. Replace mock screens with the matching images in `docs/screenshots/`. Use `d1_system_flow` for the workflow, `d2_detection_tree` for detection, `d3_exception_lifecycle` for controls, `d4_learning_loop` for training, `d5_architecture` for architecture, `d6_challenge` for evaluation, `d7_manual_today` for the manual-work problem, and `d8_before_after` for the comparison.
 3. Keep the default-cycle numbers consistent: **500 synthetic accounts; 400 Residential and 100 Commercial; 485 readings received; 470 clean readings; 30 planted exceptions (15 missing, 5 negative, 10 spikes).** Do not label these as production data.
-4. Describe the anomaly score as supporting evidence. Do not claim autonomous AI decisions, verified savings, or production performance. Explain that optional LLM rewriting requires a provider key; the demo's rule checks, explanations, and local copilot work without it.
-5. Label the challenge and competency results as prototype measurements on synthetic data. Targets are not measured results.
+4. Describe rule-based detection and the optional anomaly score. A person reviews and records decisions. Core checks, templates, and local knowledge search work offline. Hosted text rewriting requires a key. Refer to Sandeep’s feedback as industry input and keep partnership, production performance, and verified savings claims out of the deck.
+5. Label challenge and competency results as prototype measurements on synthetic data. Keep the detector comparison separate from the two trainee rounds. Show pilot figures as targets.
 
 ## Two-minute backup recording
 

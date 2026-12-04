@@ -1,7 +1,8 @@
 """Offline knowledge retrieval and grounded answers for Ask Utilix."""
 
-import os
 import re
+
+from engine.llm import configured_provider
 
 
 def build_index(knowledge):
@@ -73,63 +74,137 @@ def retrieve(question, index, k=4):
     return [dict(index[i]) for i in order[:k] if scores[i] > 0]
 
 
+_QUESTION_WORDS = {
+    "a", "about", "an", "are", "can", "could", "define", "did", "do", "does",
+    "explain", "for", "how", "i", "in", "is", "it", "me", "of", "on", "please",
+    "should", "tell", "the", "to", "was", "what", "when", "where", "which",
+    "who", "why", "with", "would", "you", "and", "between", "difference", "handle",
+    "help", "same", "versus", "vs",
+}
+
+
+_UTILITY_TOPICS = {
+    "ami", "amr", "billing", "cis", "consumption", "discom", "electricity",
+    "exception", "feeder", "gateway", "grid", "interval", "kw", "kwh", "mdm",
+    "mdms", "metering", "outage", "register", "rollover", "substation", "tariff",
+    "transformer", "utilix", "utility", "vee", "voltage",
+}
+_PLURALS = {
+    "accounts": "account", "bills": "bill", "cases": "case", "exceptions": "exception",
+    "gateways": "gateway", "meters": "meter", "readings": "reading", "tariffs": "tariff",
+}
+_CASE_REFERENCE = re.compile(r"\b(?:MTR|EX|ACC)-\d+\b", re.IGNORECASE)
+_CASE_FOLLOWUP = re.compile(
+    r"\b(?:this (?:exception|case|reading)|check first|fresher verify this)\b",
+    re.IGNORECASE,
+)
+_COACH_PROMPT = (
+    "You are Utilix, a training coach for a beginner in electricity utility operations. "
+    "Answer directly in plain English and give a practical example or next step when helpful. "
+    "Prefer the supplied reference notes. You may add general utility concepts where useful, "
+    "but distinguish general practice from facts about the Utilix prototype or selected case. "
+    "Use only supplied facts for case details, prototype features, meter readings, tariffs, "
+    "and billing decisions. Never invent a number or claim an action was taken. If an answer "
+    "needs case details, explain what to open or what evidence to check. If a question is off "
+    "topic, suggest a relevant utility question. Maximum 120 words. Humans make all decisions."
+)
+
+
+def _terms(text):
+    words = _tokens(text) - _QUESTION_WORDS
+    return {_PLURALS.get(word, word) for word in words}
+
+
+def _case_context(question, exception_row, readings, knowledge):
+    if exception_row is None:
+        return None
+    meter_id = str(exception_row.get("meter_id", "")).lower()
+    case_refs = {match.lower() for match in _CASE_REFERENCE.findall(question)}
+    case_refs_for_row = {meter_id, str(exception_row.get("exception_id", "")).lower(),
+                         str(exception_row.get("account_id", "")).lower()}
+    if (case_refs and case_refs.isdisjoint(case_refs_for_row)) or (
+        not case_refs and not _CASE_FOLLOWUP.search(question)
+    ):
+        return None
+    from engine.explain import explain
+
+    return explain(exception_row, readings, knowledge)
+
+
 def answer(question, knowledge, exception_row=None, readings=None):
-    """Answer from retrieved local facts and optional selected-exception facts."""
+    """Coach from local references, the selected case, and optional hosted guidance."""
+    terms = _terms(question)
     index = build_index(knowledge)
-    chunks = retrieve(question, index, k=4)
-    context_explanation = None
-    if exception_row is not None:
-        from engine.explain import explain
-
-        context_explanation = explain(exception_row, readings, knowledge)
-    sources = list(dict.fromkeys(chunk["source"] for chunk in chunks))
-    system = (
-        "You are Utilix, an assistant for a utility digital operations team. "
-        "Answer ONLY from the facts and knowledge provided. Never invent numbers. "
-        "If the answer is not in the provided material say: I don't have that in the "
-        "Utilix knowledge base. Maximum 120 words. You only advise; humans decide."
+    chunks = [
+        chunk for chunk in retrieve(question, index, k=8)
+        if terms and len(terms & _terms(chunk["text"])) >= min(2, len(terms))
+    ]
+    chunks.sort(
+        key=lambda chunk: (
+            len(terms & _terms(chunk["text"])),
+            len(terms & _terms(chunk["text"].splitlines()[0])) if chunk["source"] in {"Glossary", "Process"} else 0,
+        ),
+        reverse=True,
     )
-    if chunks or context_explanation:
-        facts = "\n".join(chunk["text"] for chunk in chunks)
-        if context_explanation:
-            facts += (
-                f"\nException explanation: {context_explanation['why']} "
-                f"{context_explanation['impact']} {context_explanation['next']}"
-            )
-            sources.append("Selected exception")
-        use_llm = bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENAI_API_KEY"))
-        if use_llm:
-            from streamlit.runtime.scriptrunner import get_script_run_ctx
-            import streamlit as st
-
-            if get_script_run_ctx(suppress_warning=True) is not None:
-                use_llm = bool(st.session_state.get("use_llm", False))
-        generated = None
-        if use_llm:
-            from engine.llm import generate
-
-            generated = generate(system, f"Question: {question}\n\nFacts:\n{facts}", max_tokens=180)
-        if generated:
-            text = " ".join(generated.split()[:120])
-            return {"answer": text, "sources": sources, "used_llm": True}
-        answer_parts = []
-        if context_explanation:
-            answer_parts.extend([
-                context_explanation["why"],
-                context_explanation["impact"],
-                context_explanation["next"],
-            ])
-        elif chunks:
-            answer_parts = [chunks[0]["text"]]
-            if len(chunks) > 1:
-                answer_parts.append(chunks[1]["text"])
+    chunks = chunks[:4]
+    context = _case_context(question, exception_row, readings, knowledge)
+    if _CASE_REFERENCE.search(question) and not context:
         return {
-            "answer": " ".join(" ".join(answer_parts).split()[:120]),
-            "sources": sources,
+            "answer": "Open the matching flagged reading in **Exception Queue** and choose **Ask Utilix about this exception**. Then I can explain the flag, its billing impact, and what to check next.",
+            "sources": [],
             "used_llm": False,
         }
-    return {
-        "answer": "I don't have that in the Utilix knowledge base.",
-        "sources": [],
-        "used_llm": False,
-    }
+    if not chunks and not context and _CASE_FOLLOWUP.search(question):
+        chunks = [chunk for chunk in index if chunk["text"].startswith("## First checks")]
+
+    sources = list(dict.fromkeys(chunk["source"] for chunk in chunks))
+    case_facts = [context[field] for field in ("why", "impact", "next")] if context else []
+    if context:
+        sources.append("Selected exception")
+
+    provider = configured_provider()
+    if provider and (chunks or context or terms & _UTILITY_TOPICS):
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        import streamlit as st
+        from engine.llm import generate, last_provider
+
+        if get_script_run_ctx(suppress_warning=True) is None or st.session_state.get("use_llm", False):
+            references = "\n\n".join(chunk["text"] for chunk in chunks) or "No local reference matched."
+            case_notes = "\n".join(case_facts) or "No selected case applies."
+            generated = generate(
+                _COACH_PROMPT,
+                f"Question: {question}\n\nReference notes:\n{references}\n\nSelected case facts:\n{case_notes}",
+                max_tokens=220,
+            )
+            if generated:
+                return {
+                    "answer": generated,
+                    "sources": sources or ["General utility guidance"],
+                    "used_llm": True,
+                    "provider": last_provider() or provider,
+                }
+
+    if context:
+        text = "\n\n".join(case_facts)
+        sources = ["Selected exception"]
+    elif chunks:
+        first = chunks[0]["text"]
+        heading, separator, body = first.partition("\n")
+        text = body if separator and heading.startswith("## ") else first
+        sources = [chunks[0]["source"]]
+    elif terms & _UTILITY_TOPICS:
+        text = (
+            "Start with the part of the job you want to understand. For a meter issue, "
+            "check whether the reading arrived and whether it matches the meter, date, "
+            "and usage history. For a billing issue, check whether the reading was "
+            "validated and which account and tariff apply. Share the term or step you "
+            "want to explore, or open **Knowledge** for the full workflow."
+        )
+        sources = ["Process"]
+    else:
+        text = (
+            "Ask me about electricity utility work or how to use this simulator. "
+            "Try **What is AMI?**, **How is a reading validated?**, or "
+            "**What happens when an exception is put on hold?**"
+        )
+    return {"answer": text, "sources": sources, "used_llm": False}

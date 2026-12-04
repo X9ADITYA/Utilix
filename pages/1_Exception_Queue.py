@@ -7,6 +7,7 @@ import streamlit as st
 
 from engine.ui import (
     apply_theme_css,
+    prioritise_exceptions,
     require_cycle_loaded,
     severity_badge,
     show_logo,
@@ -55,10 +56,8 @@ if selected_status != "All":
 if selected_zone != "All":
     filtered = filtered[filtered["zone"] == selected_zone]
 if meter_search:
-    filtered = filtered[filtered["meter_id"].str.contains(meter_search, case=False, na=False)]
-severity_order = {"High": 0, "Medium": 1, "Low": 2}
-filtered["_order"] = filtered["severity"].map(severity_order)
-filtered = filtered.sort_values(["_order", "estimated_impact_inr"], ascending=[True, False])
+    filtered = filtered[filtered["meter_id"].str.contains(meter_search, case=False, na=False, regex=False)]
+filtered = prioritise_exceptions(filtered)
 table_rows = []
 for _, item in filtered.iterrows():
     reading_type = {
@@ -101,7 +100,11 @@ st.markdown(
     unsafe_allow_html=True,
 )
 if not filtered.empty:
-    selected_id = st.selectbox("Open an exception", filtered["exception_id"].tolist())
+    case_labels = {
+        item.exception_id: f"{item.meter_id} · {type_labels[item.exception_type]} · {item.severity}"
+        for item in filtered.itertuples()
+    }
+    selected_id = st.selectbox("Open an exception", list(case_labels), format_func=case_labels.get)
     if st.button("Open detail", type="primary"):
         st.session_state.selected_exception_id = selected_id
         st.switch_page("pages/2_Exception_Detail.py")

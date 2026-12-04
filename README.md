@@ -35,8 +35,11 @@ streamlit run app.py
 ```
 
 The app and its knowledge repository run locally. An optional language-model
-key can be configured for Ask Utilix or explanation rewrites; without a key,
-the app uses its offline templates and local knowledge.
+key can be configured for Ask Utilix or explanation rewrites. For Gemini, set
+`GEMINI_API_KEY` in the server environment before starting Streamlit and turn
+on **Use optional hosted AI wording** in the sidebar. Utilix prefers Gemini 3.5
+Flash-Lite when configured. Core simulation and the local knowledge fallback
+are available offline.
 
 ## Run tests
 
@@ -61,3 +64,6 @@ run_demo.sh             Create an environment, install, and launch the app
 
 The tariff is synthetic and for demonstration only. No real utility or
 customer data is included.
+
+Set `RUNWARE_API_KEY` in the server environment to enable the Runware backup
+when Gemini fails. Runware requests may use paid credits.
