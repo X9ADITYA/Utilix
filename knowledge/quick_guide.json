@@ -1,0 +1,155 @@
+{
+  "guides": [
+    {
+      "id": "missing_reading",
+      "title": "Guide 1: Missing reading",
+      "trainee_sees": [
+        "No current reading arrived for this meter in the billing period.",
+        "The last cycle may have a reading, or the gap may continue across cycles.",
+        "A blank reading is not the same as zero units used."
+      ],
+      "check": [
+        "Confirm the meter ID and billing period.",
+        "Check whether a reading arrived late or under another billing period.",
+        "For a smart meter or batch upload, check communications or the upload first.",
+        "Check whether this is the first miss or there have been consecutive misses."
+      ],
+      "do_next": [
+        "If a communications or upload problem is likely, check communications and wait for the retry.",
+        "If the meter still does not report after the retry, request a field re-read.",
+        "For repeated missing cycles, check communications and request a field re-read."
+      ],
+      "billing": [
+        "Hold the account out of the billing run until the reading is resolved.",
+        "A person may approve an estimate from the 12-month average and mark it Resolved (estimated).",
+        "If a field re-read is requested, hold the bill until its result arrives."
+      ],
+      "note": "Missing is not the same as zero usage. Zero usage means a reading arrived and the register did not move."
+    },
+    {
+      "id": "negative_consumption",
+      "title": "Guide 2: Negative consumption",
+      "trainee_sees": [
+        "The current reading is lower than the previous reading.",
+        "The subtraction produces negative units, which must not be billed as read."
+      ],
+      "check": [
+        "Compare the previous and current readings with the meter register limit.",
+        "Check the meter install or replacement date and look for the old final reading.",
+        "Look for transposed digits or a misplaced figure when neither a rollover nor a replacement fits."
+      ],
+      "cause_table": [
+        {
+          "cause": "Register rollover",
+          "evidence": "The previous reading is close to the register maximum (99,999), the current reading is very small, and corrected use is plausible.",
+          "action": "Apply the rollover correction."
+        },
+        {
+          "cause": "Meter replacement",
+          "evidence": "The install or replacement date is inside this cycle, the new meter starts from a low opening reading, and the old final reading is on record.",
+          "action": "Confirm the replacement record and set the new opening reading."
+        },
+        {
+          "cause": "Possible entry error",
+          "evidence": "Digits may be transposed or misplaced, the register maximum was not reached, and there is no replacement record.",
+          "action": "Schedule a field re-read."
+        }
+      ],
+      "do_next": [
+        "Confirm the likely cause before changing the reading.",
+        "For a possible entry error, schedule a field re-read."
+      ],
+      "billing": [
+        "Negative units are never billed.",
+        "Hold the bill until the cause is confirmed; then bill corrected rollover units or the resolved reading."
+      ]
+    },
+    {
+      "id": "usage_spike",
+      "title": "Guide 3: Usage spike",
+      "trainee_sees": [
+        "Units used are far above the customer's usual level.",
+        "A high reading can be an error, a real change in use, or a seasonal pattern."
+      ],
+      "check": [
+        "Compare this cycle with the 12-month average.",
+        "Compare it with the same month last year for a festival or seasonal pattern.",
+        "Check whether the customer type or recent work, such as new equipment or extra occupancy, could explain the change.",
+        "Check the reading itself for an entry mistake."
+      ],
+      "hold_bill_when": [
+        "Use is more than about 3 times the average.",
+        "There is no seasonal match with the same month last year.",
+        "The possible rupee impact is large and nothing in the record explains the reading."
+      ],
+      "do_next": [
+        "If the spike is unexplained, hold the bill and schedule a field re-read; contact the customer if needed.",
+        "If the pattern matches last year, approve it as genuine seasonal use."
+      ],
+      "billing": [
+        "Hold the bill when the spike is unexplained.",
+        "Release the reading as read when a person confirms it is genuine."
+      ]
+    }
+  ],
+  "zero_usage": {
+    "definition": "Zero usage means a reading arrived and equals the previous reading, so the units used are 0. It is not the same as a missing reading. Zero use can be genuine, such as a vacant property, or may indicate a stuck meter or an estimated reading.",
+    "check": [
+      "Check whether the property is vacant.",
+      "Check for a stuck meter or an estimated reading if the property is in use."
+    ],
+    "do_next": [
+      "If zero use is unexplained or the meter may be stuck, request a field re-read."
+    ],
+    "billing": [
+      "Bill zero units as read if a person confirms the reading is genuine.",
+      "Hold the bill until a field re-read verifies unexplained zero use."
+    ]
+  },
+  "worked_example": {
+    "scenario_id": "S3",
+    "title": "Worked example: a register rollover",
+    "verification_checks": [
+      "The previous reading is near the register maximum.",
+      "The new reading is small.",
+      "Corrected use is in line with the customer's usual monthly usage.",
+      "There is no meter replacement record in this cycle.",
+      "The meter type really has a 5-digit register with the shown maximum."
+    ],
+    "billing_step": "Apply the rollover correction and log the decision."
+  },
+  "field_help": [
+    {
+      "field": "meter ID",
+      "how_operator_uses_it": "Identifies which physical meter produced the reading."
+    },
+    {
+      "field": "account ID",
+      "how_operator_uses_it": "Links the meter and its reading to the customer account."
+    },
+    {
+      "field": "reading date",
+      "how_operator_uses_it": "Shows when the current reading was recorded."
+    },
+    {
+      "field": "billing period",
+      "how_operator_uses_it": "Shows which cycle the reading belongs to."
+    },
+    {
+      "field": "units consumed",
+      "how_operator_uses_it": "Shows the difference between the current and previous readings."
+    },
+    {
+      "field": "average usage",
+      "how_operator_uses_it": "Provides a recent-use comparison and can support an approved estimate."
+    },
+    {
+      "field": "exception status",
+      "how_operator_uses_it": "Shows whether a person still needs to review or resolve the reading."
+    },
+    {
+      "field": "estimated bill",
+      "how_operator_uses_it": "Shows the simulated bill amount for the units being considered."
+    }
+  ]
+}

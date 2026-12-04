@@ -12,6 +12,18 @@ Why it matters for the bill: the difference between two register readings gives 
 A rollover happens when a register reaches its maximum and starts again from zero.
 Why it matters for the bill: the raw difference looks negative, so the wrap-around must be checked before billing.
 
+## Zero usage
+Zero usage means a reading arrived and equals the previous reading, so the units used are 0; it is not the same as a missing reading, and it can be genuine for a vacant property or point to a stuck meter or an estimated reading.
+Why it matters for the bill: bill zero units as read only when a person confirms the reading is genuine; check unexplained zero use before billing.
+
+## Field re-read
+A field re-read is a new meter reading taken by a technician visiting the property.
+Why it matters for the bill: the verified reading can replace an uncertain value before the account is billed.
+
+## Hold bill
+To hold a bill is to keep an account out of the billing run until its reading is verified.
+Why it matters for the bill: it prevents an unresolved reading from creating an incorrect bill.
+
 ## Meter replacement
 A meter replacement is the removal of one meter and installation of another.
 Why it matters for the bill: the old final reading and new opening reading must be matched to avoid missing or duplicate use.
