@@ -260,8 +260,8 @@ def test_copilot_retrieval_and_offline_fallback(demo_data, monkeypatch):
         ("What is a distribution feeder?", "medium-voltage electricity"),
         ("What is a voltage regulator?", "keep voltage within the intended range"),
         ("Difference between MDMS and CIS?", "customer information system"),
-        ("Is zero usage the same as a missing reading?", "no usable value"),
-        ("What do I check first?", "Confirm the meter ID"),
+        ("Is zero usage the same as a missing reading?", "no reading arrived"),
+        ("What do I check first?", "confirming the meter ID"),
     ):
         response = answer(question, knowledge)
         assert term in response["answer"]
