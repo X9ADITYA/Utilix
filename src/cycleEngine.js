@@ -29,3 +29,25 @@ export function transferCaseToCycle(world,caseId,choice,reason='') {
  const action={action:'hold',reason:(reason.trim()||'Case review: hold and investigate.').slice(0,400),source:'guided case'}
  return {world:{...world,cycle:{...cycle,readings:rows,ran:true,decisions:{...(cycle.decisions||{}),[row.id]:action},audit:[{text:`${row.id}: held following guided case review. Reason: ${action.reason}`,time:Date.now()},...(cycle.audit||[])].slice(0,50)}}}
 }
+import {managerCases} from './managerCases.js'
+const recommendedCaseOutcomes = {
+ 'verified-zero':{status:'eligible',units:0,formula:'Confirmed unchanged register: 12,400 − 12,400 = 0 kWh.'},
+ 'confirmed-rollover':{status:'eligible',units:215,formula:'(99,999 − 99,880) + 1 + 95 = 215 kWh.'},
+ 'meter-replacement':{status:'eligible',units:200,formula:'Old meter: 45,720 − 45,600 = 120 kWh; new meter: 180 − 100 = 80 kWh.'},
+ 'seasonal-spike':{status:'eligible',units:2480,formula:'Verified 2,480 kWh; the comparable seasonal period supports the reading.'},
+ 'meter-account-mismatch':{status:'held',formula:'The incoming meter ID does not match the active service point.'},
+ 'estimate-reconciliation':{status:'adjustment',units:30,formula:'230 kWh actual less 200 kWh estimated = 30 kWh difference. Charges require the applicable tariff and approved adjustment.'},
+ 'zero-active-business':{status:'held',formula:'A received zero conflicts with the account context; verify the source and meter.'},
+ 'billing-cycle-gate':{status:'gate-review',formula:'The training policy blocks release until pending exceptions are reviewed; held accounts are excluded.'},
+}
+export function applyGuidedCase(world,caseId,choice,reason='') {
+ const caseItem=managerCases.find(c=>c.id===caseId);const option=caseItem?.options.find(o=>o.id===choice)
+ if(!caseItem||!option)return {world,error:'Case decision was not found.'}
+ let next=world||{};let appliedToReading=false
+ if(linkedCaseReadings[caseId]&&option.recommended){const result=transferCaseToCycle(next,caseId,choice,reason);if(result.error)return result;next=result.world;appliedToReading=true}
+ const prescribed=recommendedCaseOutcomes[caseId]||{status:'held',formula:caseItem.alert}
+ const status=option.recommended?prescribed.status:'needs-review'
+ const entry={caseId,account:caseItem.account.id,period:caseItem.account.period,title:caseItem.title,choice:option.label,recommended:option.recommended,status,formula:prescribed.formula,units:option.recommended&&Number.isFinite(prescribed.units)?prescribed.units:null,impact:option.businessImpact,nextStep:option.nextStep,reason:reason.trim().slice(0,400),appliedToReading,time:Date.now()}
+ const cycle=next.cycle||{readings:initialReadings,ran:false,decisions:{},audit:[]}
+ return {world:{...next,cycle:{...cycle,caseReviews:{...(cycle.caseReviews||{}),[caseId]:entry},audit:[{text:`${entry.account}: ${entry.choice} — ${option.status}`,time:Date.now()},...(cycle.audit||[])].slice(0,50)}}}
+}

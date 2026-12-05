@@ -1,4 +1,4 @@
-import {transferCaseToCycle} from './cycleEngine.js'
+import {applyGuidedCase} from './cycleEngine.js'
 import LearningLessons from './LearningLessons.jsx'
 import {readProgress, writeProgress} from './progressSync.js'
 import OperationsSandbox from './OperationsSandbox.jsx'
@@ -202,7 +202,7 @@ function App() {
     {view==='lessons'&&<LearningLessons world={world} onWorldChange={setWorld} navigate={navigate}/>}
     {view==='knowledge'&&<><KnowledgeHub navigate={navigate} onExplainSelection={setKnowledgeSelection}/><FloatingCoach scenario="knowledge" context={{topic:knowledgeSelection?.topic || null}} selectionRequest={knowledgeSelection}/></>}
     {view==='ask'&&<AskPage navigate={navigate}/>}
-    {view==='cases'&&<ManagerCases navigate={navigate} initialId={caseId} reviewedCases={reviewedCases} onReviewed={id=>setReviewedCases(previous=>previous.includes(id)?previous:[...previous,id])} onApplyToCycle={(id,choice,reason)=>{const result=transferCaseToCycle(world,id,choice,reason);if(result.error)return result.error;setWorld(result.world);return 'Hold transferred. Open Simulator → reading cycle → Billing to see the effect.'}}/>}
+    {view==='cases'&&<ManagerCases navigate={navigate} initialId={caseId} reviewedCases={reviewedCases} onReviewed={id=>setReviewedCases(previous=>previous.includes(id)?previous:[...previous,id])} onApplyToCycle={(id,choice,reason)=>{const result=applyGuidedCase(world,id,choice,reason);if(result.error)return result.error;setWorld(result.world);return 'Decision recorded. Open Simulator → reading cycle → Billing to see the consequence.'}}/>}
     {view==='shadow'&&<ShadowPage {...{step,setStep,choice,setChoice,reason,setReason,answered,setAnswered,navigate,openedAlert,setOpenedAlert,viewedHistory,setViewedHistory,guidedChoice,setGuidedChoice,guidedReason,setGuidedReason,fieldPhase,setFieldPhase,billingViewed,setBillingViewed}}/>}
     {view==='simulator'&&<OperationsSandbox world={world} onWorldChange={setWorld} navigate={navigate} onOpenCase={id=>navigate('cases',id)}/>}
     {advancedLoaded&&<div className="ux-embedded" hidden={view!=='workspace'}><button className="ux-text-button" onClick={()=>navigate('simulator')}><ArrowLeft size={16}/> Back to simulator</button><header className="ux-embedded-header"><div><span className="ux-section-kicker">STREAMLIT · SEPARATE SESSION</span><h1>Full operations workspace</h1></div><a href={`${base}/Simulator`} target="_blank" rel="noreferrer">Open in a new tab <SquareArrowOutUpRight size={15}/></a></header><p className="ux-embed-note">Choose a mission here to prepare a synthetic cycle. This workspace does not inherit actions from the sample above.</p><iframe src={workspaceUrl} title="Full operations workspace" allow="clipboard-write"/></div>}
