@@ -1,0 +1,5 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {labMissions,missionComplete} from '../src/labMissions.js'
+test('every focused lab has a clear three-step mission',()=>{assert.equal(Object.keys(labMissions).length,8);for(const m of Object.values(labMissions)){assert.equal(m.steps.length,3);assert.ok(m.success)}})
+test('mission completion checks specific actions and rejects incomplete billing inputs',()=>{assert.equal(missionComplete('meter',{v:{previous:'8100',current:'8340'}}),true);assert.equal(missionComplete('validation',{v:{current:''}}),true);assert.equal(missionComplete('rollover',{v:{previous:'99880',current:'100',max:'99999'}}),true);assert.equal(missionComplete('field',{field:4}),true);assert.equal(missionComplete('billing',{v:{units:'200',rate:'10',fixed:''},billHeld:false}),false);assert.equal(missionComplete('billing',{v:{units:'200',rate:'10',fixed:'0'},billHeld:false}),true);assert.equal(missionComplete('reconcile',{v:{estimated:'200',actual:'180'}}),true)})
