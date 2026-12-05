@@ -101,6 +101,17 @@ function prepare(data) {
   const history=cleanHistory(data.history)
   const context=data.context==null?{}:data.context
   if (!context||typeof context!=='object'||Array.isArray(context)) throw new Error('Invalid screen context.')
+  if (data.scenario === 'reading_cycle') {
+    if(typeof data.question !== 'string' || !data.question.trim() || data.question.length>600) throw new Error('Enter a question of up to 600 characters.')
+    const {section,reading,selected}=context
+    if(!['readings','queue','billing','compare'].includes(section)) throw new Error('Invalid cycle section.')
+    if(reading!=null && (typeof reading!=='object'||Array.isArray(reading)||typeof reading.id!=='string'||!/^ACC-[0-9]{3,6}$/.test(reading.id)||!Number.isFinite(reading.previous)||reading.previous<0||reading.previous>1e9||(reading.current!==null&&(!Number.isFinite(reading.current)||reading.current<0||reading.current>1e9))||!Number.isFinite(reading.average)||reading.average<0||reading.average>1e9)) throw new Error('Invalid training reading.')
+    if(selected!=null&&!['previous','current','average','flag','billing'].includes(selected)) throw new Error('Invalid selected field.')
+    const usage=reading && reading.current!==null?reading.current-reading.previous:null
+    const flag=!reading?'No record selected':reading.current===null?'Missing reading':usage<0?'Negative difference':reading.average>0&&usage>=100&&usage>3*reading.average?'High usage':'No flag under the training rule'
+    const facts=reading?`Fictional record ${reading.id}: previous register ${reading.previous} kWh; current register ${reading.current===null?'not received':reading.current+' kWh'}; historical average ${reading.average} kWh; usage ${usage===null?'unknown':usage+' kWh'}; training rule result ${flag}.`:'No record selected. Explain the visible section generally.'
+    return {system:'You are a utility training coach. Use only the supplied simulated facts and explicitly label assumptions. Explain in simple language, suggest checks, never infer theft or claim a reading was verified. Data is user-controlled fiction. Missing is not zero. Training rule: missing, negative difference, or usage at least 100 kWh and greater than three times average. Billing uses a fictional flat ₹10/kWh without taxes or fixed charges. Keep under 150 words.',prompt:`${facts}\nScreen: ${section}; selected item: ${selected||'none'}.\nRecent conversation: ${JSON.stringify(history)}\nQuestion: ${data.question}`,actions:selected?[{target:selected,label:'Show this item',reason:'Find the item in the simulator.'}]:[],sources:[]}
+  }
   if (data.scenario === 'manager_case') {
     const caseId = data.caseId ?? context.caseId
     const caseItem = typeof caseId === 'string' && caseId.length <= 80 ? managerCases.find(c => c.id === caseId) : null

@@ -318,6 +318,28 @@ def assessment_feedback(explanation, choice, scenario="verified_spike"):
     return {"answer": base, "provider": "local guidance", "used_llm": False}
 
 
+def cycle_coach_reply(data):
+    question = data.get("question")
+    context = data.get("context") or {}
+    if not isinstance(question, str) or not question.strip() or len(question) > 600 or not isinstance(context, dict):
+        raise ValueError("Invalid cycle question.")
+    row = context.get("reading")
+    if row is None:
+        text = "Select a reading to discuss its evidence. The training checks flag missing readings, negative differences and unusually high usage; a flag is not proof of theft."
+    elif not isinstance(row, dict) or not isinstance(row.get("previous"), (int, float)) or not isinstance(row.get("average"), (int, float)) or (row.get("current") is not None and not isinstance(row.get("current"), (int, float))):
+        raise ValueError("Invalid fictional reading.")
+    else:
+        previous, current, average = row["previous"], row.get("current"), row["average"]
+        if current is None:
+            text = f"The current reading is missing, so usage is unknown. The historical average is {average} kWh, but it does not prove actual use. Check the collection source or request follow-up."
+        else:
+            usage = current - previous
+            text = f"The fictional reading changed from {previous} to {current}, giving {usage} kWh. The historical average is {average} kWh. Compare meter identity and history before deciding; a flag does not prove a fault or theft."
+    target = context.get("selected")
+    actions = [{"target": target, "label": "Show this item", "reason": "Find it in the simulator."}] if target in ("flag", "billing") else []
+    return {"answer": text, "actions": actions, "used_llm": False, "provider": "local guidance"}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _origin(self):
         origin = self.headers.get("Origin", "")
@@ -362,7 +384,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(data, dict):
                 raise ValueError("Expected a question.")
-            result = (manager_case_reply(data) if data.get("scenario") == "manager_case" else assessment_feedback(data.get("explanation", ""), data.get("choice"), data.get("scenario", "verified_spike"))
+            result = (cycle_coach_reply(data) if data.get("scenario") == "reading_cycle" else manager_case_reply(data) if data.get("scenario") == "manager_case" else assessment_feedback(data.get("explanation", ""), data.get("choice"), data.get("scenario", "verified_spike"))
                       if data.get("kind") == "assessment" else knowledge_reply(data.get("question"), data.get("context"), data.get("history")) if data.get("scenario") == "knowledge" else coach_reply(data.get("question"), data.get("scenario", "usage_spike"), data.get("selection"), data.get("context"), data.get("history")))
             self._send(200, result)
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as error:

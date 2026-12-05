@@ -82,6 +82,7 @@ export default function FloatingCoach({ selection, scenario = 'usage_spike', con
       if (version === request.current) setMessages(prev => [...prev, { role: 'error', content: 'I could not reach the coach. Check that the local coach service is running, then try again.' }])
     } finally { clearTimeout(timer); if (version === request.current) setWaiting(false) }
   }
+  useEffect(() => { if (scenario === 'reading_cycle' && selection && coachUrl) ask(null, 'Explain this selected item and what I should check next.', context) }, [selection])
   useEffect(() => { if (!selectionRequest) return; setOpen(true); if (coachUrl) ask(null, `Please explain this selected passage in simple terms: ${selectionRequest.text}`.slice(0,600), {topic:selectionRequest.topic || null}) }, [selectionRequest])
   return <div className="floating-coach-root" style={{left: position.x, top: position.y}}>
     {open && <section ref={panelRef} className="floating-coach-panel" aria-label="Utilix robot coach" style={{left: panelLeft, top: panelTop, width: panelWidth, height: panelHeight}}>

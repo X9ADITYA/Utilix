@@ -17,3 +17,15 @@ export function detectReading(r) {
 }
 export function scoreReview(rows,selected) { const truth=new Set(rows.filter(r=>detectReading(r)).map(r=>r.id));const picks=new Set(selected);return {found:[...truth].filter(x=>picks.has(x)).length,missed:[...truth].filter(x=>!picks.has(x)).length,falseAlarms:[...picks].filter(x=>!truth.has(x)).length,total:truth.size} }
 export function billPreview(r, rate=10) {if(r.current==null||r.current<r.previous)return null;return {units:r.current-r.previous,rate,total:(r.current-r.previous)*rate}}
+export const linkedCaseReadings = {
+ 'usage-spike-first-review':{id:'ACC-1001',meter:'MTR-1001',previous:8100,current:8844,average:240,choice:'compare'},
+ 'missing-reading':{id:'ACC-1024',meter:'MTR-1024',previous:5460,current:null,average:195,choice:'investigate'},
+}
+export function transferCaseToCycle(world,caseId,choice,reason='') {
+ const linked=linkedCaseReadings[caseId]; if(!linked||choice!==linked.choice)return {world,error:'This decision cannot be transferred to the reading cycle.'}
+ const cycle=world?.cycle||{readings:initialReadings,ran:false,decisions:{},audit:[]};const existing=(cycle.readings||initialReadings).find(r=>r.id===linked.id)
+ if(existing && ['previous','current','average','meter'].some(key=>existing[key]!==linked[key]))return {world,error:'The simulator reading has changed. Review the current evidence in the simulator instead.'}
+ const row={id:linked.id,meter:linked.meter,previous:linked.previous,current:linked.current,average:linked.average};const rows=existing?cycle.readings:[...(cycle.readings||initialReadings),row];
+ const action={action:'hold',reason:(reason.trim()||'Case review: hold and investigate.').slice(0,400),source:'guided case'}
+ return {world:{...world,cycle:{...cycle,readings:rows,ran:true,decisions:{...(cycle.decisions||{}),[row.id]:action},audit:[{text:`${row.id}: held following guided case review. Reason: ${action.reason}`,time:Date.now()},...(cycle.audit||[])].slice(0,50)}}}
+}

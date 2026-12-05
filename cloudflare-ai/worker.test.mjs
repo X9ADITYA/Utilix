@@ -81,3 +81,8 @@ test('field verification appears only in the guided result stage',async()=>{
   assert.match(prompts.at(-1).messages[1].content,/newly installed equipment/)
   assert.equal((await worker.fetch(request({scenario:'usage_spike',question:'help',context:{fieldVerified:'true'}}),env)).status,400)
 })
+test('cycle coach grounds its prompt in bounded fictional readings',async()=>{
+ const seen=[];const ai={run:async(_m,input)=>{seen.push(input);return {response:'Check the reading history.'}}};
+ const res=await worker.fetch(request({scenario:'reading_cycle',question:'Why?',context:{section:'queue',reading:{id:'ACC-201',previous:8100,current:8844,average:240},selected:'flag'}}),{...env,AI:ai});assert.equal(res.status,200);assert.match(JSON.stringify(seen),/744/);
+ assert.equal((await worker.fetch(request({scenario:'reading_cycle',question:'Why?',context:{section:'queue',reading:{id:'ACC-201',previous:-1,current:3,average:1}}}),env)).status,400)
+})
