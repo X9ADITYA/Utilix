@@ -79,6 +79,11 @@ def inject_exception(
         average = float(history.mean())
         current_reading = int(previous) + int(round(average * rng.uniform(4.0, 6.0)))
     updated.loc[row_index, "current_reading"] = current_reading
+    if "reading_source" in updated.columns:
+        if pd.isna(current_reading):
+            updated.loc[row_index, "reading_source"] = "Not received"
+    if "reading_status" in updated.columns:
+        updated.loc[row_index, "reading_status"] = "Missing" if pd.isna(current_reading) else "Received"
     updated.loc[row_index, "units_consumed"] = (
         pd.NA if pd.isna(current_reading) else int(current_reading) - int(previous)
     )

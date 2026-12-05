@@ -1,0 +1,41 @@
+{
+  "disclaimer": "This is a simplified teaching workflow. System boundaries, job titles and approval rights vary across utilities. The examples and policies in Utilix are synthetic.",
+  "stages": [
+    {
+      "label": "1 · Meter reading", "title": "A reading arrives", "topic": "meter_to_bill",
+      "summary": "A reading is linked to the correct meter, service point, account and period.",
+      "owner": "A meter-data collection system, meter reader or intake team, depending on the source.",
+      "input": "A meter or register value, reading date, meter ID and communication or field source.",
+      "output": "A received reading, or a visible missing-reading record if the expected value did not arrive.",
+      "handoff": "The received measurement moves to validation; a missing value may need a collection retry or field follow-up.",
+      "source_label": "Bynry: meter data management", "source_url": "https://www.bynry.com/learn/what-is-meter-data-management"
+    },
+    {
+      "label": "2 · Validate", "title": "Checks run", "topic": "vee",
+      "summary": "Configured checks look for missing, inconsistent or unexpected values.",
+      "owner": "Meter-data software runs configured checks; an operations team monitors exceptions.",
+      "input": "The current value, earlier measurements and the utility's configured validation rules.",
+      "output": "A result or exception with the rule that needs attention. A flag is not a confirmed diagnosis.",
+      "handoff": "Unresolved exceptions move to review. Eligible values continue through the utility's configured process.",
+      "source_label": "Oracle: validation, estimation and editing", "source_url": "https://docs.oracle.com/en/industries/energy-water/meter-data-management/25011/mdm-user-guides/Topics/D1_BG_About_VEE.html"
+    },
+    {
+      "label": "3 · Review", "title": "A person investigates", "topic": "decision_choices",
+      "summary": "The reviewer checks evidence, records a decision and requests a field check only when needed.",
+      "owner": "The designated operations reviewer or billing team; authority varies by organization.",
+      "input": "The flagged reading, validation result, history and any account, meter or field evidence available.",
+      "output": "A recorded action and reason, such as accept, approved estimate or hold pending verification.",
+      "handoff": "If necessary a field team receives a re-read request and returns evidence; otherwise reviewed data proceeds according to the simulated policy.",
+      "source_label": "Oracle: review high/low readings", "source_url": "https://docs.oracle.com/en/industries/energy-water/customer-care-billing/24c/ccbcs-user-guides/Topics/C1_BP03MeterRead_Review_High_Low.html"
+    },
+    {
+      "label": "4 · Billing", "title": "Usable data moves on", "topic": "bill_calculation",
+      "summary": "The simulated billing gate applies the training utility's policy.",
+      "owner": "Billing software and authorized billing or operations staff.",
+      "input": "Eligible consumption or approved estimates, account details, billing period and applicable training tariff.",
+      "output": "A simulated charge or an excluded account. Estimates are labelled and can later be reconciled with an actual read.",
+      "handoff": "Billing results move to customer operations; held accounts remain out of the simulated run while follow-up continues.",
+      "source_label": "Landis+Gyr: meter data management", "source_url": "https://www.landisgyr.com/nam/en/home/software/meter-data-management-system"
+    }
+  ]
+}

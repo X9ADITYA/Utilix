@@ -3,21 +3,32 @@
     "customers": [
       {"field": "customer_id", "type": "string", "example": "CUS-0001"},
       {"field": "account_id", "type": "string", "example": "ACC-0001"},
+      {"field": "service_point_id", "type": "string", "example": "SP-0001"},
       {"field": "customer_type", "type": "string", "example": "Residential"},
       {"field": "zone", "type": "string", "example": "Amethyst Nagar"},
       {"field": "tariff_category", "type": "string", "example": "Residential Standard"}
     ],
+    "service_points": [
+      {"field": "service_point_id", "type": "string", "example": "SP-0001"},
+      {"field": "account_id", "type": "string", "example": "ACC-0001"},
+      {"field": "zone", "type": "string", "example": "Amethyst Nagar"},
+      {"field": "service_type", "type": "string", "example": "Electricity"}
+    ],
     "meters": [
       {"field": "meter_id", "type": "string", "example": "MTR-0001"},
       {"field": "account_id", "type": "string", "example": "ACC-0001"},
+      {"field": "service_point_id", "type": "string", "example": "SP-0001"},
       {"field": "meter_type", "type": "string", "example": "Smart single-phase"},
       {"field": "install_date", "type": "date", "example": "2021-08-15"},
       {"field": "register_max", "type": "integer", "example": 99999}
     ],
     "readings": [
       {"field": "meter_id", "type": "string", "example": "MTR-0001"},
+      {"field": "service_point_id", "type": "string", "example": "SP-0001"},
       {"field": "billing_period", "type": "string YYYY-MM", "example": "2026-11"},
-      {"field": "reading_date", "type": "date", "example": "2026-11-30"},
+      {"field": "reading_date", "type": "date (scheduled cycle date)", "example": "2026-11-30"},
+      {"field": "reading_source", "type": "string", "example": "Smart meter"},
+      {"field": "reading_status", "type": "string", "example": "Received"},
       {"field": "previous_reading", "type": "integer", "example": 45210},
       {"field": "current_reading", "type": "integer or null", "example": 45390},
       {"field": "units_consumed", "type": "integer or null", "example": 180}

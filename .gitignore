@@ -11,6 +11,14 @@ node_modules
 dist
 dist-ssr
 *.local
+.venv/
+.tmp/
+.npm-cache/
+__pycache__/
+*.py[cod]
+.streamlit/secrets.toml
+.env
+.env.*
 
 # Editor directories and files
 .vscode/*

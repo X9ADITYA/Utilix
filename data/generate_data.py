@@ -1,4 +1,4 @@
-"""Generate deterministic synthetic customer, meter, reading, and truth data."""
+"""Generate deterministic synthetic accounts, service points, meters and readings."""
 
 import calendar
 import math
@@ -142,8 +142,9 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
         write_csv: Save the generated tables as CSV files when requested.
 
     Returns:
-        A dictionary of DataFrames keyed by customers, meters, readings, and
-        truth. Truth contains one label per account for the current period.
+        A dictionary of DataFrames keyed by customers, service_points, meters,
+        readings, and truth. The prototype uses one service point and meter per
+        account. Truth contains one label per account for the current period.
     """
     if isinstance(n_accounts, bool) or not isinstance(n_accounts, (int, np.integer)):
         raise ValueError("n_accounts must be an integer from 100 through 1000.")
@@ -287,18 +288,28 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
         current_install_accounts = [eligible_accounts[0]]
 
     customers_rows = []
+    service_points_rows = []
     meters_rows = []
     for index, account_id in enumerate(account_ids, 1):
         customer_type = customer_type_by_account[account_id]
+        service_point_id = f"SP-{index:04d}"
+        zone = ZONES[int(rng.integers(len(ZONES)))]
         customers_rows.append(
             {
                 "customer_id": f"CUS-{index:04d}",
                 "account_id": account_id,
+                "service_point_id": service_point_id,
                 "customer_type": customer_type,
-                "zone": ZONES[int(rng.integers(len(ZONES)))],
+                "zone": zone,
                 "tariff_category": f"{customer_type} Standard",
             }
         )
+        service_points_rows.append({
+            "service_point_id": service_point_id,
+            "account_id": account_id,
+            "zone": zone,
+            "service_type": "Electricity",
+        })
         is_replacement = account_id in current_install_accounts
         install_date = (
             _current_cycle_install_date(current_period)
@@ -309,6 +320,7 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
             {
                 "meter_id": meter_ids[account_id],
                 "account_id": account_id,
+                "service_point_id": service_point_id,
                 "meter_type": (
                     "Smart single-phase"
                     if customer_type == "Residential"
@@ -325,6 +337,7 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
     replacement_account_set = set(replacement_accounts)
     for account_id in account_ids:
         customer_type = customer_type_by_account[account_id]
+        service_point_id = f"SP-{account_id.rsplit('-', 1)[-1]}"
         base_units = base_units_by_account[account_id]
         monthly_units = []
         festival_noise = float(rng.uniform(0.92, 1.08))
@@ -420,8 +433,11 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
             account_rows.append(
                 {
                     "meter_id": meter_ids[account_id],
+                    "service_point_id": service_point_id,
                     "billing_period": period,
                     "reading_date": reading_date,
+                    "reading_source": "Not received" if current_reading is None else "Smart meter",
+                    "reading_status": "Missing" if current_reading is None else "Received",
                     "previous_reading": previous_for_row,
                     "current_reading": current_reading,
                     "units_consumed": units_consumed,
@@ -449,16 +465,21 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
         columns=[
             "customer_id",
             "account_id",
+            "service_point_id",
             "customer_type",
             "zone",
             "tariff_category",
         ],
     )
+    service_points = pd.DataFrame(service_points_rows, columns=[
+        "service_point_id", "account_id", "zone", "service_type",
+    ])
     meters = pd.DataFrame(
         meters_rows,
         columns=[
             "meter_id",
             "account_id",
+            "service_point_id",
             "meter_type",
             "install_date",
             "register_max",
@@ -468,8 +489,11 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
         readings_rows,
         columns=[
             "meter_id",
+            "service_point_id",
             "billing_period",
             "reading_date",
+            "reading_source",
+            "reading_status",
             "previous_reading",
             "current_reading",
             "units_consumed",
@@ -491,6 +515,7 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         for name, frame in (
             ("customers", customers),
+            ("service_points", service_points),
             ("meters", meters),
             ("readings", readings),
             ("truth", truth),
@@ -499,6 +524,7 @@ def generate(seed=42, n_accounts=500, current_period="2026-11", rates=None, *, w
 
     return {
         "customers": customers,
+        "service_points": service_points,
         "meters": meters,
         "readings": readings,
         "truth": truth,

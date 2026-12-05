@@ -17,11 +17,14 @@ def load_knowledge():
         scenarios = json.load(file)
     with (KNOWLEDGE_DIR / "quick_guide.json").open(encoding="utf-8") as file:
         quick_guide = json.load(file)
+    with (KNOWLEDGE_DIR / "topics.json").open(encoding="utf-8") as file:
+        topics = json.load(file)
     return {
         "technical": technical,
         "decision": decision,
         "scenarios": scenarios,
         "quick_guide": quick_guide,
+        "topics": topics,
         "domain_md": (KNOWLEDGE_DIR / "domain.md").read_text(encoding="utf-8"),
         "process_md": (KNOWLEDGE_DIR / "process.md").read_text(encoding="utf-8"),
     }

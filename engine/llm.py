@@ -14,8 +14,8 @@ GEMINI_MODEL = "gemini-3.5-flash-lite"
 def configured_provider():
     """Return the preferred hosted provider name, if one has a key."""
     for name, key_var in (
-        ("Gemini", "GEMINI_API_KEY"),
         ("Runware", "RUNWARE_API_KEY"),
+        ("Gemini", "GEMINI_API_KEY"),
         ("Anthropic", "ANTHROPIC_API_KEY"),
         ("OpenAI", "OPENAI_API_KEY"),
     ):
@@ -58,7 +58,7 @@ def last_provider():
 
 def _generate_runware(api_key, system, prompt, max_tokens):
     body = {
-        "model": "google:gemma@4-31b",
+        "model": os.getenv("RUNWARE_TEXT_MODEL", "google:gemini@3.1-flash-lite"),
         "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         "max_tokens": int(max_tokens),
     }
@@ -85,19 +85,19 @@ def generate(system, prompt, max_tokens=300):
     openai_key = os.getenv("OPENAI_API_KEY")
     if not (gemini_key or runware_key or anthropic_key or openai_key):
         return None
-    if gemini_key:
-        try:
-            result = _generate_gemini(gemini_key, system, prompt, max_tokens)
-            if result:
-                _last_provider.set("Gemini")
-                return result
-        except Exception:
-            pass
     if runware_key:
         try:
             result = _generate_runware(runware_key, system, prompt, max_tokens)
             if result:
                 _last_provider.set("Runware")
+                return result
+        except Exception:
+            pass
+    if gemini_key:
+        try:
+            result = _generate_gemini(gemini_key, system, prompt, max_tokens)
+            if result:
+                _last_provider.set("Gemini")
                 return result
         except Exception:
             pass

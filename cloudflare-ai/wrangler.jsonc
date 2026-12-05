@@ -1,0 +1,11 @@
+{
+  "name": "utilix-learning-coach",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-04",
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    { "name": "USER_LIMIT", "namespace_id": "38511903", "simple": { "limit": 8, "period": 60 } },
+    { "name": "IP_LIMIT", "namespace_id": "38511904", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "observability": { "enabled": true, "head_sampling_rate": 0 }
+}

@@ -2,11 +2,17 @@
 
 import pandas as pd
 import streamlit as st
+from base64 import b64encode
+from pathlib import Path
 
 from data.generate_data import generate
 from engine.detect import detect_exceptions
 from engine.knowledge import load_knowledge
 from engine.simulation import inject_exception, list_clean_meters
+from engine.scenario import prepare_shadow_case
+from engine.persistence import BACKUP_KEYS, make_backup, read_backup
+from engine.intake import validate_cycle
+from engine.llm import configured_provider
 from engine.ui import apply_theme_css, prioritise_exceptions, show_logo
 
 
@@ -18,6 +24,7 @@ for key, default in (
     ("readings", None),
     ("customers", None),
     ("meters", None),
+    ("service_points", None),
     ("exceptions", pd.DataFrame()),
     ("decision_log", []),
     ("selected_exception_id", None),
@@ -25,7 +32,7 @@ for key, default in (
     ("learn_state", {}),
     ("learner_mode", False),
     ("chat_history", []),
-    ("use_llm", False),
+    ("use_llm", bool(configured_provider())),
 ):
     if key not in st.session_state:
         st.session_state[key] = default
@@ -37,55 +44,133 @@ if st.sidebar.button("Reset demo", width="stretch"):
         del st.session_state[key]
     st.rerun()
 
-st.image("assets/utilix_logo.png", width=340)
-st.title("Utilix")
-st.subheader("Detect the Flaw, Transform the Flow.")
-st.write(
-    "Your shift starts as a utility billing cycle closes. Investigate a flagged reading, "
-    "decide what to do, and release only validated data to billing."
-)
-cycle_period = st.selectbox("Billing cycle", ["2026-11"], index=0, disabled=True)
+hero_main, hero_side = st.columns([2.35, 1], gap="medium")
+hero_image = b64encode((Path(__file__).parent / "assets" / "utility_world.png").read_bytes()).decode("ascii")
+with hero_main:
+    st.markdown(
+    '<div class="utilix-hero"><div class="utilix-hero-copy">'
+    '<div class="utilix-eyebrow">WELCOME TO YOUR UTILITY LEARNING JOURNEY</div>'
+    '<h1>Your first shift<br>starts here.</h1>'
+    '<p>New to utilities? You’re in the right place. Meet your team, learn how '
+    'electricity readings become bills, then practise a real work situation with guidance.</p>'
+    '<div class="utilix-hero-tags"><span>NO EXPERIENCE NEEDED</span><span>LEARN BY DOING</span>'
+    '<span>SAFE PRACTICE</span></div></div>'
+    f'<img class="utility-world" src="data:image/png;base64,{hero_image}" '
+    'alt="Illustration of a community connected to electricity infrastructure"></div>',
+        unsafe_allow_html=True,
+    )
+    st.page_link("pages/0_Explore_Roles.py", label="Begin your first shift →", icon="▶️")
+with hero_side:
+    with st.container(border=True):
+        st.markdown("### Your learning journey")
+        shadow_step = st.session_state.get("role_shadow", {}).get("step", 0)
+        journey = [
+            ("Explore the role", shadow_step > 0),
+            ("Practise a case", bool(st.session_state.learn_state.get("shadow_results"))),
+            ("Record a decision", bool(st.session_state.decision_log)),
+            ("Review the billing outcome", "billing_preview" in st.session_state.challenge_state),
+        ]
+        complete = sum(bool(done) for _, done in journey)
+        st.progress(complete / len(journey), text=f"{complete} of {len(journey)} milestones")
+        for label, done in journey:
+            st.write(("✓  " if done else "○  ") + label)
+        st.caption("These mark activities completed in this session; they are not a qualification or a mastery score.")
+        st.page_link("pages/7_Ask_Utilix.py", label="Ask the learning coach →")
+
+st.subheader("Your learning journey")
+st.caption("Start with the introduction. We’ll explain each part before asking you to make a decision.")
+explore_col, learn_col, practise_col = st.columns(3)
+with explore_col:
+    with st.container(border=True):
+        st.markdown('<div class="start-icon">◎</div><div class="start-tag">YOUR ROLE</div>', unsafe_allow_html=True)
+        st.markdown("### 1. Meet your team")
+        st.write("Discover what a utility does, who you are in the story and why your work matters.")
+        st.page_link("pages/0_Explore_Roles.py", label="Start the introduction →")
+with learn_col:
+    with st.container(border=True):
+        st.markdown('<div class="start-icon">⌘</div><div class="start-tag">KNOWLEDGE HUB</div>', unsafe_allow_html=True)
+        st.markdown("### 2. Learn as you go")
+        st.write("Explore meters, readings and bills in plain language. Your coach can help.")
+        st.page_link("pages/8_Knowledge.py", label="Open Knowledge Hub →")
+with practise_col:
+    with st.container(border=True):
+        st.markdown('<div class="start-icon">▷</div><div class="start-tag">SIMULATOR</div>', unsafe_allow_html=True)
+        st.markdown("### 3. Try the work")
+        st.write("Follow a guided situation, inspect the evidence and see what your decisions change.")
+        st.page_link("pages/0_Explore_Roles.py", label="See your first situation →")
+
+st.markdown('<div class="section-kicker">THE BIG PICTURE</div>', unsafe_allow_html=True)
+st.subheader("What happens in a utility?")
+st.write("A utility supplies electricity to customers. A meter records how much electricity is used; the utility checks that information before using it to prepare a bill. If something looks unusual, a person investigates so the customer can be billed fairly.")
+st.caption("You’ll learn this one step at a time. All people, readings and bills in the practice environment are fictional.")
+cycle_period = "2026-11"
+
+with st.expander("Save or resume your learning"):
+    st.caption("Download a portable backup of your synthetic cycle and learning progress. It does not include API keys or chat history. Billing previews and running timers are recalculated.")
+    try:
+        st.download_button("Download progress", make_backup(st.session_state),
+                           file_name="utilix-synthetic-progress.json", mime="application/json")
+    except ValueError as error:
+        st.warning(f"Progress could not be exported: {error}")
+    backup_file = st.file_uploader("Restore a Utilix progress file", type=["json"], key="progress_upload")
+    if backup_file is not None and st.button("Restore progress"):
+        try:
+            restored = read_backup(backup_file.getvalue())
+            for key in BACKUP_KEYS:
+                st.session_state.pop(key, None)
+            for key, value in restored.items():
+                st.session_state[key] = value
+            st.session_state.pop("learner_replay_id", None)
+            st.session_state.pop("_learner_mode_target", None)
+            st.rerun()
+        except ValueError as error:
+            st.error(f"Could not restore progress: {error}")
 
 st.markdown(
     """
     <div class="workflow-stepper">
-      <div>1 · Meter data received</div><div>2 · Anomalies detected<br><small>Manual today</small></div>
-      <div>3 · Exceptions flagged<br><small>Manual today</small></div><div>4 · Operations team validates<br><small>Manual today</small></div>
-      <div>5 · Billing runs</div>
+      <div>1 · Reading received</div><div>2 · Checks run</div>
+      <div>3 · Exception flagged</div><div>4 · You investigate</div>
+      <div>5 · Billing outcome</div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-case_entry = st.container()
-
-with st.expander("Simulation settings", expanded=False):
+with st.expander("Advanced: prepare a different practice dataset", expanded=False):
     accounts = st.slider("Number of synthetic accounts", 100, 1000, 500, step=100)
     seed = st.number_input("Seed", min_value=0, max_value=999999, value=42)
     missing_rate = st.slider("Missing readings (%)", 0.0, 15.0, 3.0, 0.5) / 100
     negative_rate = st.slider("Negative readings (%)", 0.0, 10.0, 1.0, 0.5) / 100
     spike_rate = st.slider("Abnormal spikes (%)", 0.0, 15.0, 2.0, 0.5) / 100
     generate_button = st.button("Generate new cycle", type="primary")
-load_button = not st.session_state.cycle_loaded and st.button("Load cycle", type="primary")
+    load_button = not st.session_state.cycle_loaded and st.button("Load cycle", type="primary")
 
-def load_cycle(seed_value, account_count, rates):
+def load_cycle(seed_value, account_count, rates, shadow_case=False):
     """Generate a synthetic billing cycle and store its detected exceptions."""
     with st.spinner("Generating synthetic readings and checking for exceptions..."):
         data = generate(
             seed=seed_value, n_accounts=account_count, current_period=cycle_period,
             rates=rates, write_csv=False,
         )
+        shadow_meter = None
+        if shadow_case:
+            data, shadow_meter = prepare_shadow_case(data, cycle_period)
+        receipt = validate_cycle(data["customers"], data["meters"], data["readings"], cycle_period)
         detected = detect_exceptions(
             data["readings"], data["customers"], data["meters"],
             load_knowledge(), cycle_period,
         )
     st.session_state.cycle_loaded = True
+    st.session_state.receipt_summary = receipt
     st.session_state.readings = data["readings"]
     st.session_state.customers = data["customers"]
     st.session_state.meters = data["meters"]
+    st.session_state.service_points = data.get("service_points")
     st.session_state.exceptions = detected
     st.session_state.decision_log = []
-    st.session_state.selected_exception_id = None
+    shadow_rows = detected[detected["meter_id"] == shadow_meter] if shadow_meter else pd.DataFrame()
+    st.session_state.selected_exception_id = shadow_rows.iloc[0]["exception_id"] if not shadow_rows.empty else None
     st.session_state.pop("learner_replay_id", None)
     st.session_state.challenge_state = {}
     st.session_state.challenge_cycle = {
@@ -115,6 +200,16 @@ def open_case(use_current_case=False):
     st.switch_page("pages/2_Exception_Detail.py")
 
 
+if st.session_state.pop("prepare_shadow_case", False):
+    load_cycle(42, 500, None, shadow_case=True)
+    if st.session_state.pop("shadow_to_console", False):
+        st.session_state["sim_mission_id"] = "usage_spike"
+        st.session_state["sim_mission_phase"] = "alert"
+        st.session_state["learner_mode"] = True
+        st.session_state["_learner_mode_target"] = True
+        st.switch_page("pages/9_Simulator.py")
+    else:
+        open_case(use_current_case=True)
 if load_button:
     load_cycle(42, 500, None)
 if generate_button:
@@ -123,30 +218,7 @@ if generate_button:
         {"missing": missing_rate, "negative": negative_rate, "spike": spike_rate},
     )
 
-selected_id = st.session_state.selected_exception_id
-if st.session_state.cycle_loaded and selected_id:
-    case_column, restart_column = case_entry.columns([3, 2])
-    if case_column.button("Resume case", type="primary"):
-        open_case(use_current_case=True)
-    with restart_column.popover("Restart case"):
-        st.write("Answer this case again. Saved utility decisions and other training progress are kept.")
-        if st.button("Restart case review"):
-            learning = st.session_state.learn_state
-            learning["submitted_exceptions"] = [
-                value for value in learning.get("submitted_exceptions", []) if value != selected_id
-            ]
-            learning["shadow_results"] = [
-                result for result in learning.get("shadow_results", [])
-                if result["exception_id"] != selected_id
-            ]
-            st.session_state.learner_replay_id = selected_id
-            open_case(use_current_case=True)
-elif case_entry.button("Start case", type="primary"):
-    if not st.session_state.cycle_loaded:
-        load_cycle(42, 500, None)
-    open_case()
-
-with st.expander("Inject a live exception", expanded=False):
+with st.expander("Advanced: create a simulated issue", expanded=False):
     if not st.session_state.cycle_loaded:
         st.info("Load a cycle before injecting a fault.")
     else:
@@ -201,28 +273,9 @@ with st.expander("Inject a live exception", expanded=False):
                 )
                 st.success(f"{fault_label} injected for {chosen_meter}.")
 
+
 if st.session_state.cycle_loaded:
-    exceptions = st.session_state.exceptions
-    current = st.session_state.readings[
-        st.session_state.readings["billing_period"] == "2026-11"
-    ]
-    available_readings = int(current["current_reading"].notna().sum())
-    clean_count = len(current) - len(exceptions)
-    columns = st.columns(4)
-    columns[0].metric("Accounts in cycle", len(current))
-    columns[1].metric("Readings received", available_readings)
-    columns[2].metric("Clean readings", clean_count)
-    columns[3].metric("Exceptions flagged", len(exceptions))
-    if not exceptions.empty:
-        counts = exceptions.groupby(["exception_type", "severity"]).size().rename("Count").reset_index()
-        st.caption("Exceptions by type and severity")
-        st.dataframe(counts, hide_index=True, width="stretch")
-    with st.expander("Show first 15 raw readings"):
-        st.dataframe(current.head(15), hide_index=True, width="stretch")
-    if st.button("Start reviewing exceptions", type="primary"):
-        st.switch_page("pages/1_Exception_Queue.py")
-else:
-    st.info("Load a synthetic billing cycle to begin. The default cycle contains 500 accounts and 30 planted exceptions.")
+    st.page_link("pages/9_Simulator.py", label="Continue your practice →")
 
 st.markdown(
     """

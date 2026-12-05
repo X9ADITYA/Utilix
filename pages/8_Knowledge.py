@@ -1,21 +1,139 @@
-"""Browse practical case guidance, the glossary, workflow, and decision rules."""
+"""Explore utility topics and practical reference material."""
 
+import json
+from pathlib import Path
 import plotly.graph_objects as go
 import pandas as pd
 import streamlit as st
 
 from engine.billing import tariff_bill
+from engine.copilot import answer
 from engine.knowledge import load_knowledge
-from engine.ui import apply_theme_css, money, show_logo
+from engine.ui import apply_theme_css, money, show_coach, show_logo
 
 
-st.set_page_config(page_title="Knowledge | Utilix", layout="wide")
+st.set_page_config(page_title="Knowledge Hub | Utilix", layout="wide")
 apply_theme_css()
 show_logo()
-st.title("Knowledge")
-st.write("Plain-language guidance for reviewing a reading and preparing it for billing.")
 knowledge = load_knowledge()
-search = st.text_input("Search the knowledge repository").strip().lower()
+intro_column, coach_column = st.columns([2.5, 1], gap="large")
+with intro_column:
+    st.caption("EXPERIENTIAL UTILITY WORK TRAINING")
+    st.title("Knowledge & workflow")
+    st.write("Learn the ideas behind the work, follow a reading through the process, then practise the decisions yourself.")
+    st.caption("Examples, customers and policies in Utilix are synthetic training material.")
+with coach_column:
+    show_coach(thinking=bool(st.session_state.get("hub_coach_answer")))
+    with st.container(border=True):
+        st.markdown("#### ✦ Your learning coach")
+        st.caption("Ask about the topic you are exploring.")
+        with st.form("hub_coach_form", clear_on_submit=True):
+            coach_question = st.text_input("Your question", placeholder="What is a meter rollover?", label_visibility="collapsed")
+            coach_submit = st.form_submit_button("Ask", width="stretch")
+        if coach_submit and coach_question.strip():
+            topic_context = next((item for item in knowledge["topics"]
+                                  if item["id"] == st.session_state.get("knowledge_topic")), None)
+            st.session_state["hub_coach_answer"] = answer(coach_question, knowledge, topic=topic_context)
+            st.session_state["hub_coach_question"] = coach_question
+        if st.session_state.get("hub_coach_answer"):
+            st.caption(st.session_state["hub_coach_question"])
+            reply = st.session_state["hub_coach_answer"]
+            st.write(reply["answer"])
+            st.caption("Answer wording: " + (reply.get("provider") or "local knowledge"))
+            if reply.get("sources"):
+                st.caption("Sources: " + ", ".join(reply["sources"]))
+        st.markdown("[Open full conversation →](./Ask_Utilix)")
+
+st.subheader("Follow the meter-to-bill process")
+with (Path(__file__).resolve().parents[1] / "knowledge" / "workflow_map.json").open(encoding="utf-8") as file:
+    workflow = json.load(file)
+st.caption("Choose a step to see the people, information and handoff. " + workflow["disclaimer"])
+flow = workflow["stages"]
+flow_columns = st.columns(4)
+for column, stage in zip(flow_columns, flow):
+    label = stage["label"]
+    if column.button(label, key=f"knowledge_flow_{label}", width="stretch"):
+        st.session_state["knowledge_flow_step"] = label
+chosen_step = next((item for item in flow if item["label"] == st.session_state.get("knowledge_flow_step")), flow[0])
+with st.container(border=True):
+    st.markdown(f"**{chosen_step['title']}**  ·  {chosen_step['summary']}")
+    input_col, owner_col, output_col, handoff_col = st.columns(4)
+    for column, title, field in zip((input_col, owner_col, output_col, handoff_col),
+                                     ("Input", "Who or what acts", "Output", "Next handoff"),
+                                     ("input", "owner", "output", "handoff")):
+        with column:
+            st.markdown(f"**{title}**")
+            st.write(chosen_step[field])
+    st.markdown(f"[Read more: {chosen_step['source_label']}]({chosen_step['source_url']})")
+    stage_glossary = {
+        "1 · Meter reading": ["Meter register", "Service point and account", "Smart meter"],
+        "2 · Validate": ["VEE", "MDMS", "Exception"],
+        "3 · Review": ["Field re-read", "Hold bill", "Rollover"],
+        "4 · Billing": ["Billing cycle", "Tariff slab", "Estimated bill"],
+    }
+    with st.expander("Terms used in this step"):
+        for term in stage_glossary[chosen_step["label"]]:
+            section = next((part.strip() for part in knowledge["domain_md"].split("\n## ")
+                            if part.strip().partition("\n")[0].lstrip("# ").strip().lower() == term.lower()), "")
+            if section:
+                _, _, body = section.partition("\n")
+                st.markdown(f"**{term}:** {body.strip()}")
+    if st.button("Explore this step", key="open_flow_topic"):
+        st.session_state["knowledge_topic"] = chosen_step["topic"]
+        st.rerun()
+
+with st.expander("Which systems and devices are involved?"):
+    st.write("Different utilities group these functions differently. This shows common connections, not a specific vendor's private architecture.")
+    platform = {
+        "Meter and service point": "The meter measures electricity at a service point. The meter can be replaced while the physical service point remains.",
+        "Communications and head-end": "AMI communications send data from communicating meters; some networks use collectors or gateways. A head-end system manages meter communications and incoming measurements.",
+        "MDMS · Meter data": "Meter data management stores and processes measurements. VEE checks values, applies approved estimation and records edits before usage is prepared for downstream systems.",
+        "CIS · Customer and billing": "The customer information system holds account and billing details and uses eligible consumption with the correct tariff.",
+        "Field work": "A service request may go to a field team or field management system. The returned evidence supports the operations review; a visit is not needed for every exception.",
+    }
+    selected_system = st.selectbox("Explore a device, system or team", list(platform))
+    st.info(platform[selected_system])
+    st.markdown("[Oracle: meter data management overview](https://docs.oracle.com/en/industries/utilities/rate-cloud/2610/rcs-user-guides/x1_c2moverivew_mdm_overview.html) · [Oracle: field activities](https://docs.oracle.com/en/industries/energy-water/customer-care-billing/23a/ccbcs-user-guides/Topics/C1_BP04FieldWork_How_Are_Field_Activities_Created_.html) · [Itron: functional training](https://na.itron.com/w/itron-enterprise-edition-functional-basics-training)")
+
+search = st.text_input("Search topics, terms and guides", placeholder="Try 'missing reading' or 'billing'").strip().lower()
+
+with (Path(__file__).resolve().parents[1] / "knowledge" / "topics.json").open(encoding="utf-8") as file:
+    topics = json.load(file)
+
+st.subheader("Explore a topic")
+matching_topics = [topic for topic in topics if not search or search in json.dumps(topic, ensure_ascii=False).lower()]
+if not matching_topics:
+    st.info("No topics match that search. Try a shorter term, or browse the reference guides below.")
+else:
+    for start in range(0, len(matching_topics), 3):
+        columns = st.columns(3)
+        for column, topic in zip(columns, matching_topics[start:start + 3]):
+            with column:
+                with st.container(border=True):
+                    st.markdown(f"**{topic['title']}**")
+                    st.caption(topic["summary"])
+                    if st.button("Explore topic", key=f"topic-{topic['id']}", width="stretch"):
+                        st.session_state["knowledge_topic"] = topic["id"]
+
+selected_topic = next(
+    (topic for topic in topics if topic["id"] == st.session_state.get("knowledge_topic")),
+    None,
+)
+if selected_topic:
+    with st.container(border=True):
+        st.subheader(selected_topic["title"])
+        st.write(selected_topic["intro"])
+        for section in selected_topic["sections"]:
+            st.markdown(f"**{section['heading']}**")
+            st.write(section["text"])
+        st.info("**Example:** " + selected_topic["example"])
+        st.markdown(f"Further reading: [{selected_topic['source_label']}]({selected_topic['source_url']})")
+        st.page_link("pages/5_Learning_Mode.py", label="Practise with a scenario", icon="🎯")
+        st.page_link("pages/7_Ask_Utilix.py", label="Ask Utilix about this topic", icon="💬")
+
+st.divider()
+st.subheader("Reference guides")
+st.caption("Look up a term, field or decision when you need more detail.")
 quick_guide = knowledge["quick_guide"]
 quick_links = ["Rollover", "Zero usage", "Field re-read", "Hold bill"]
 zero_usage = quick_guide["zero_usage"]
@@ -324,8 +442,42 @@ with tabs[3]:
         )
 
     st.markdown("### Full data dictionary")
+    st.caption("These are Utilix's synthetic training fields, not a vendor API or a production system schema.")
+    field_descriptions = {
+        "customer_id": "Synthetic identity of the customer.",
+        "account_id": "Billing account linked to the customer, service point and applicable tariff.",
+        "service_point_id": "Synthetic physical service location; a replacement meter can share the same service point.",
+        "customer_type": "Training category used to choose the simulated tariff.",
+        "zone": "Synthetic geographic grouping used for context.",
+        "tariff_category": "Label for the simulated account tariff.",
+        "meter_id": "Identifier linking a measurement to the meter and service point.",
+        "meter_type": "Synthetic device classification, such as a smart meter.",
+        "install_date": "Meter installation date; check this when investigating replacements.",
+        "register_max": "Largest register value before rollover for this training meter.",
+        "billing_period": "Cycle for which consumption is calculated.",
+        "reading_date": "Scheduled date of the current cycle's reading.",
+        "reading_source": "Simulated source, such as a smart meter or field read.",
+        "reading_status": "Whether this synthetic cycle's value was received or is missing.",
+        "previous_reading": "Cumulative register at the start of the period.",
+        "current_reading": "Received cumulative register at the end of the period, or null if missing.",
+        "units_consumed": "Calculated use; requires special handling for replacement or rollover.",
+        "units_billed": "Usage selected for the simulated billing calculation.",
+        "estimated_bill": "Projected simulated charge, not a real customer invoice.",
+        "exception_status": "Whether the training case is clean, pending, held or resolved.",
+        "true_exception": "Training-only planted anomaly label used for scoring, not a detector result.",
+        "true_subtype": "Training-only scenario subtype label used for scoring.",
+        "service_type": "Type of utility service in this synthetic dataset.",
+    }
+    units = {"previous_reading": "kWh register", "current_reading": "kWh register",
+             "units_consumed": "kWh", "units_billed": "kWh", "register_max": "register units",
+             "estimated_bill": "INR (simulated)"}
+    origins = {"customers": "Synthetic customer dataset", "service_points": "Synthetic service-point dataset",
+               "meters": "Synthetic meter dataset", "readings": "Synthetic reading intake",
+               "billing": "Simulated billing calculation", "truth": "Training-only scenario labels"}
     dictionary = [
-        {"Table": table, **field}
+        {"Table": table, "Field": field["field"], "Meaning": field_descriptions.get(field["field"], "Training field."),
+         "Type": field["type"], "Unit": units.get(field["field"], "—"),
+         "Example": field["example"], "Source": origins.get(table, "Synthetic dataset")}
         for table, fields in knowledge["technical"]["data_dictionary"].items()
         for field in fields
     ]
@@ -335,6 +487,21 @@ with tabs[3]:
             lambda column: column.str.lower().str.contains(search, na=False)
         ).any(axis=1)]
     st.dataframe(frame.astype(str), hide_index=True, width="stretch")
+    with st.expander("See an example reading record"):
+        st.caption("Illustrative Utilix JSON only; this is not a documented external API.")
+        st.json({"meter_id": "MTR-0001", "service_point_id": "SP-0001", "billing_period": "2026-11",
+                 "reading_date": "2026-11-30", "reading_source": "Smart meter", "previous_reading": 45210,
+                 "current_reading": 45390, "units_consumed": 180})
+    with st.expander("See the simulated tariffs used by the billing gate"):
+        st.caption("Illustrative training tariff, not an actual utility schedule. The fixed charge is added once per cycle.")
+        for customer_type in ("Residential", "Commercial"):
+            tariff = knowledge["technical"]["tariffs"][customer_type]
+            st.markdown(f"**{customer_type}** · fixed charge {money(tariff['fixed_charge'])}")
+            st.dataframe(pd.DataFrame([
+                {"Usage from (kWh)": slab["from"], "Usage to (kWh)": slab["to"] if slab["to"] is not None else "above",
+                 "Rate (₹/kWh)": slab["rate"]} for slab in tariff["slabs"]
+            ]), hide_index=True, width="stretch")
+        st.write(f"Worked example: 180 residential kWh = {money(tariff_bill(180, 'Residential'))} under these simulated slabs, including the fixed charge.")
 with tabs[4]:
     rows = []
     for exception_type, definition in knowledge["decision"]["exception_types"].items():

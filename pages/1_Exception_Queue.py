@@ -20,7 +20,9 @@ apply_theme_css()
 show_logo()
 require_cycle_loaded()
 st.title("Exception Queue")
-st.write("Review the readings that need attention before billing.")
+st.caption("SIMULATION · Your operations workspace")
+st.write("Readings that need a human decision appear here. A high-priority flag signals potential impact, not a confirmed fault.")
+st.info("Choose a case below to inspect the evidence, decide on the next step, and see the billing effect.")
 exceptions = st.session_state.exceptions.copy()
 
 type_labels = {
@@ -33,15 +35,22 @@ severity_values = ["All", "High", "Medium", "Low"]
 status_values = ["All", "Pending", "Resolved", "Held", "Escalated"]
 zones = ["All"] + sorted(exceptions["zone"].dropna().unique().tolist())
 filters = st.columns(5)
+saved_filters = st.session_state.setdefault("queue_filters", {})
+def filter_index(values, key):
+    return values.index(saved_filters.get(key)) if saved_filters.get(key) in values else 0
+
 selected_type = filters[0].selectbox(
     "Reading type",
     type_values,
+    index=filter_index(type_values, "type"),
     format_func=lambda value: "All" if value == "All" else type_labels[value],
 )
-selected_severity = filters[1].selectbox("Severity", severity_values)
-selected_status = filters[2].selectbox("Status", status_values)
-selected_zone = filters[3].selectbox("Zone", zones)
-meter_search = filters[4].text_input("Search meter ID")
+selected_severity = filters[1].selectbox("Severity", severity_values, index=filter_index(severity_values, "severity"))
+selected_status = filters[2].selectbox("Status", status_values, index=filter_index(status_values, "status"))
+selected_zone = filters[3].selectbox("Zone", zones, index=filter_index(zones, "zone"))
+meter_search = filters[4].text_input("Search meter or account", value=saved_filters.get("search", ""))
+saved_filters.update({"type": selected_type, "severity": selected_severity,
+                      "status": selected_status, "zone": selected_zone, "search": meter_search})
 
 status_columns = st.columns(4)
 for column, status in zip(status_columns, status_values[1:]):
@@ -56,8 +65,11 @@ if selected_status != "All":
 if selected_zone != "All":
     filtered = filtered[filtered["zone"] == selected_zone]
 if meter_search:
-    filtered = filtered[filtered["meter_id"].str.contains(meter_search, case=False, na=False, regex=False)]
+    matches_meter = filtered["meter_id"].str.contains(meter_search, case=False, na=False, regex=False)
+    matches_account = filtered["account_id"].str.contains(meter_search, case=False, na=False, regex=False)
+    filtered = filtered[matches_meter | matches_account]
 filtered = prioritise_exceptions(filtered)
+st.caption(f"Showing {len(filtered)} of {len(exceptions)} exceptions · Impact is an estimate based on the training tariff.")
 table_rows = []
 for _, item in filtered.iterrows():
     reading_type = {
@@ -74,6 +86,7 @@ for _, item in filtered.iterrows():
     values = [
         item["exception_id"],
         item["meter_id"],
+        item["account_id"],
         reading_type + (f" · {subtype}" if subtype else ""),
         severity_badge(item["severity"]),
         "—" if pd.isna(item["units_consumed"]) else f"{item['units_consumed']:,.0f}",
@@ -82,13 +95,13 @@ for _, item in filtered.iterrows():
         status_badge(item["status"]),
     ]
     cells = "".join(
-        f"<td>{value if index in (3, 7) else escape(str(value))}</td>"
+        f"<td>{value if index in (4, 8) else escape(str(value))}</td>"
         for index, value in enumerate(values)
     )
     table_rows.append(f"<tr>{cells}</tr>")
 table_html = (
     "<table class='exception-table'><thead><tr>"
-    "<th>Exception</th><th>Meter</th><th>Reading type</th><th>Severity</th>"
+    "<th>Exception</th><th>Meter</th><th>Account</th><th>Reading type</th><th>Severity</th>"
     "<th>Units</th><th>Average</th><th>Impact</th><th>Status</th>"
     "</tr></thead><tbody>" + "".join(table_rows) + "</tbody></table>"
 )

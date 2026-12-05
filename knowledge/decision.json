@@ -61,7 +61,7 @@
             {"id": "RE_READ", "label": "Schedule a field re-read", "bill_treatment": "HOLD", "recommended": true},
             {"id": "ESCALATE", "label": "Escalate to a supervisor", "bill_treatment": "HOLD"}
           ],
-          "why": "The reading fell from {previous_reading} to {current_reading}. There is no rollover and no meter change to explain it.",
+          "why": "The reading fell from {previous_reading} to {current_reading}. The available data does not indicate the configured rollover pattern or a meter change in this cycle.",
           "impact": "Negative units cannot be billed. About ₹{impact_inr} of billing is blocked.",
           "next": "Schedule a field re-read. Check for a transposed digit or a data-entry mistake."
         }
@@ -70,19 +70,19 @@
     "ABNORMAL_SPIKE": {
       "label": "Abnormal spike",
       "causes": [
-        {"id": "LEAK_OR_LOAD", "text": "Leak, new equipment or genuinely higher use"},
+        {"id": "LEAK_OR_LOAD", "text": "New equipment or genuinely higher electricity use"},
         {"id": "METER_FAULT", "text": "Faulty meter or wrong reading"},
         {"id": "SEASONAL", "text": "Normal seasonal pattern"}
       ],
       "default": {
         "actions": [
           {"id": "RE_READ", "label": "Hold the bill and schedule a field re-read", "bill_treatment": "HOLD", "recommended": true},
-          {"id": "CONTACT_CUSTOMER", "label": "Contact the customer about a leak or new load", "bill_treatment": "HOLD"},
+          {"id": "CONTACT_CUSTOMER", "label": "Contact the customer about changes in electricity use", "bill_treatment": "HOLD"},
           {"id": "APPROVE_AS_GENUINE", "label": "Approve as genuine use", "bill_treatment": "RELEASE"}
         ],
         "why": "Use was {units_consumed} units against a 12-month average of {avg_units} ({ratio} times higher).",
         "impact": "The bill may be overstated by about ₹{impact_inr} and could cause a customer dispute.",
-        "next": "Hold the bill, schedule a field re-read and check the account for a meter fault or a leak."
+        "next": "Hold the bill, arrange verification and check for a reading issue or a genuine change in electricity use."
       },
       "subtypes": {
         "SEASONAL_PATTERN_MATCH": {

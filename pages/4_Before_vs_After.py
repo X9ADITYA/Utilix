@@ -1,4 +1,4 @@
-"""Measure a real manual-versus-assisted reading review."""
+"""Compare manual and assisted review of the same synthetic readings."""
 
 import time
 
@@ -14,9 +14,10 @@ st.set_page_config(page_title="Before vs After | Utilix", layout="wide")
 apply_theme_css()
 show_logo()
 require_cycle_loaded()
-st.title("Before vs After")
-st.write("Review the same readings twice. Mark the faults you find and compare your results.")
-st.caption("Assistance comes from billing rules. Trainee marks and detector flags are scored separately against planted faults.")
+st.title("Manual or assisted: try both")
+st.write("Review the same 40 synthetic readings twice and mark those that need investigation.")
+st.caption("Rules flag unusual readings; a flag does not prove a meter is faulty. Your selections and system flags are scored separately against the sample's planted labels.")
+st.info("The second review uses the same readings, so familiarity can affect time and accuracy. This is a learning exercise, not proof of productivity gains.")
 state = st.session_state.challenge_state
 state.setdefault("seed", 7)
 cycle = st.session_state.get("challenge_cycle")
@@ -54,7 +55,7 @@ def show_review(mode, sample):
     result = state.get(result_key)
     if result is not None:
         st.success(
-            f"{result['found']} faults found · {result['false_alarms']} false alarms · "
+            f"{result['found']} planted exceptions found · {result['false_alarms']} false alarms · "
             f"{result['missed']} missed · {result['seconds']:.1f} seconds"
         )
         return
@@ -78,7 +79,7 @@ def show_review(mode, sample):
                 st.write(f"**Next step:** {details['next']}")
 
     view.insert(0, "Select", False)
-    st.caption("Timer running. Select readings you think are faulty, then submit.")
+    st.caption("Timer running. Select readings you think need investigation, then submit.")
     with st.form(f"{mode}-review-{state['seed']}"):
         responses = st.data_editor(
             view,
@@ -124,14 +125,14 @@ for column, mode in zip(st.columns(2), ("manual", "assisted")):
         column.info("Not tried yet")
     else:
         column.write(f"Time: {result['seconds']:.1f} seconds")
-        column.write(f"Faults found: {result['found']}")
+        column.write(f"Planted exceptions found: {result['found']}")
         column.write(f"False alarms: {result['false_alarms']}")
         column.write(f"Missed: {result['missed']}")
 if state.get("assisted_result") is not None:
     detector = score_challenge(detector_flags(sample, exceptions), sample)
     st.markdown("**Rule-based detector on this sample**")
     st.write(
-        f"{detector['found']} faults detected · {detector['false_alarms']} false flags · "
+        f"{detector['found']} planted exceptions detected · {detector['false_alarms']} false flags · "
         f"{detector['missed']} missed"
     )
     st.caption("The trainee reviewed these readings once before seeing assistance.")

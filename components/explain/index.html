@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,sans-serif;color:#171044}
+.items{display:flex;gap:8px;flex-wrap:wrap;padding:3px 0 10px}.item{border:1px solid #dcd4f8;background:#f8f6ff;color:#32217d;border-radius:10px;padding:10px 12px;font-weight:650;cursor:context-menu;text-align:left}.item:hover,.item:focus-visible{outline:2px solid #805cf2;outline-offset:1px}
+.help{color:#726996;font-size:12px;margin:0 0 4px}.menu{position:fixed;display:none;z-index:9;background:white;border:1px solid #ded7f3;border-radius:10px;padding:4px;box-shadow:0 8px 22px #2010502a}.menu button{border:0;background:white;color:#32198c;border-radius:7px;padding:10px 16px;font-weight:700;cursor:pointer}.menu button:hover,.menu button:focus{background:#eee9ff}
+</style></head><body><div class="help">Right-click an item to ask the coach, or select it with a click or keyboard.</div><div class="items" id="items"></div><div class="menu" id="menu" role="menu"><button id="explain" role="menuitem">✦ Explain this</button></div><script>
+const send=(type,extra={})=>window.parent.postMessage({isStreamlitMessage:true,type,...extra},'*');
+const menu=document.getElementById('menu'), items=document.getElementById('items');let selected='';
+function choose(value){selected=value;menu.style.display='none';send('streamlit:setComponentValue',{value,dataType:'json'});}
+function resize(){send('streamlit:setFrameHeight',{height:Math.max(110,document.body.scrollHeight+12)})}
+function render(args){items.replaceChildren();for(const item of (args.items||[])){const button=document.createElement('button');button.className='item';button.textContent=item.label;button.title='Right-click or select to explain';button.onclick=()=>choose(item.id);button.oncontextmenu=e=>{e.preventDefault();selected=item.id;menu.style.display='block';const width=160;menu.style.left=Math.max(0,Math.min(e.clientX,window.innerWidth-width))+'px';menu.style.top=Math.max(0,Math.min(e.clientY,window.innerHeight-52))+'px';document.getElementById('explain').focus()};items.appendChild(button)}requestAnimationFrame(resize)}
+document.getElementById('explain').onclick=()=>choose(selected);document.addEventListener('keydown',e=>{if(e.key==='Escape')menu.style.display='none'});document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.style.display='none'});
+window.addEventListener('message',event=>{if(event.data.type==='streamlit:render')render(event.data.args||{})});window.addEventListener('resize',resize);send('streamlit:componentReady',{apiVersion:1});send('streamlit:setFrameHeight',{height:120});
+</script></body></html>

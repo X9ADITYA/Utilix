@@ -68,7 +68,7 @@
     "current_reading": 46720,
     "previous_reading": 45200,
     "correct": {"exception_type": "ABNORMAL_SPIKE", "cause_id": "LEAK_OR_LOAD", "action_id": "RE_READ"},
-    "domain_note": "Hold the bill while checking a possible leak, new equipment, or wrong reading.",
+    "domain_note": "Hold the bill while checking for new equipment, unusual load, or a wrong reading.",
     "explanation": "Use was 1,520 units, about eight times the usual 190. Re-read before billing."
   },
   {

@@ -1,0 +1,155 @@
+[
+  {
+    "id": "meter_to_bill",
+    "title": "How a meter reading becomes a bill",
+    "summary": "Follow the journey from a reading to a customer bill.",
+    "intro": "A utility collects a meter reading, checks whether it can be used, calculates consumption, and passes suitable data into billing. Different utilities and systems may arrange these steps differently.",
+    "sections": [
+      {"heading": "1. Collect the reading", "text": "A meter keeps a running total. Readings can arrive from a communicating meter or be recorded by a meter reader. The system needs the correct meter, account and reading date."},
+      {"heading": "2. Check what arrived", "text": "The system checks for missing readings and values that look inconsistent or unusual. A flag is a reason to investigate, not proof that the reading is wrong."},
+      {"heading": "3. Review the exception", "text": "An operations reviewer checks the evidence, records a decision and asks for a field re-read when needed. Some cases can be resolved using records already available."},
+      {"heading": "4. Calculate and bill", "text": "For a normal cumulative register, consumption is the current reading minus the previous reading. Validated consumption is rated using the applicable tariff. In this simulator, unresolved accounts are held under the simulated utility's policy."}
+    ],
+    "example": "Previous reading 4,210; current reading 4,395. The difference is 185 units for the period, before considering special cases such as replacement or rollover.",
+    "source_label": "Bynry: Meter data management",
+    "source_url": "https://www.bynry.com/learn/what-is-meter-data-management",
+    "keywords": "billing workflow process electricity utility tariff consumption calculate"
+  },
+  {
+    "id": "high_usage",
+    "title": "Why did usage suddenly increase?",
+    "summary": "Investigate a spike without jumping to conclusions.",
+    "intro": "A high-use flag means consumption is above a comparison threshold. It can be genuine or it can reflect a reading or meter issue. The flag alone does not prove either cause.",
+    "sections": [
+      {"heading": "What to look at", "text": "Check the current and previous readings, the billing period, recent usage, seasonal patterns and customer or site context. Verify that the readings belong to the right meter."},
+      {"heading": "What might explain it", "text": "Real use may have increased, the reading may have been entered incorrectly, or the meter information may need investigation. Consider the available evidence before selecting a cause."},
+      {"heading": "Decide the next step", "text": "Accept a reading when the evidence supports it; otherwise hold it or request a re-read under the simulated policy. Record why. A field visit is one possible follow-up, not an automatic requirement."},
+      {"heading": "Why it matters", "text": "An incorrect high reading can overstate a bill; delaying a valid reading can delay billing. Estimated impact is not confirmed financial loss."}
+    ],
+    "example": "If usage is 744 kWh and the average is 240 kWh, it is 3.1 times the average, or 210% higher. That comparison is a reason to investigate.",
+    "source_label": "Oracle: Review high/low readings",
+    "source_url": "https://docs.oracle.com/en/industries/energy-water/customer-care-billing/24c/ccbcs-user-guides/Topics/C1_BP03MeterRead_Review_High_Low.html",
+    "keywords": "spike anomaly high abnormal variance compare risk"
+  },
+  {
+    "id": "missing_zero",
+    "title": "Missing reading or zero usage?",
+    "summary": "Learn why a blank reading and zero consumption are different.",
+    "intro": "Missing means the expected reading did not arrive. Zero usage means readings were received but the register did not move. Each calls for different checks.",
+    "sections": [
+      {"heading": "Missing reading", "text": "Confirm the meter and period, then check communications, late arrivals and prior missed cycles. Depending on the evidence, retry collection, ask for a re-read or apply an approved estimate."},
+      {"heading": "Zero usage", "text": "Check whether the property is vacant or seasonal, and whether the reading and meter are credible. Zero is not automatically an error."},
+      {"heading": "Billing effect", "text": "In this simulated utility, an unresolved missing reading is held. An approved estimate should be labelled and later reconciled with an actual reading."}
+    ],
+    "example": "A blank current value is missing; previous 5,120 and current 5,120 produce zero units. They are not the same case.",
+    "source_label": "Bynry: Validation, estimation and editing",
+    "source_url": "https://www.bynry.com/learn/what-is-vee-in-meter-data-management",
+    "keywords": "missing blank zero offline estimate reading no consumption"
+  },
+  {
+    "id": "negative",
+    "title": "Why is consumption negative?",
+    "summary": "Check for meter rollover, replacement or a reading error.",
+    "intro": "When a cumulative reading is lower than the previous one, simple subtraction produces negative consumption. That is a signal to examine the meter history, not a diagnosis.",
+    "sections": [
+      {"heading": "Look at the context", "text": "Check whether the meter was replaced, whether the previous and current reads belong to the same register, and whether digits may have been entered incorrectly."},
+      {"heading": "Consider rollover", "text": "Some registers return to zero after reaching a maximum. Confirm the register limit, previous and current values and whether the resulting use is plausible before applying a correction."},
+      {"heading": "Keep an audit trail", "text": "Preserve the original reading, supporting evidence and the authorised decision. A replacement may need the old final and new opening reads rather than a simple correction."}
+    ],
+    "example": "For a register with maximum 99,999, previous 99,950 and current 50, a confirmed rollover gives (100,000 − 99,950) + 50 = 100 units.",
+    "source_label": "Bynry: Meter data management",
+    "source_url": "https://www.bynry.com/learn/what-is-meter-data-management",
+    "keywords": "negative rollover replacement register error meter"
+  },
+  {
+    "id": "field_recheck",
+    "title": "When does a field technician get involved?",
+    "summary": "See how a request moves from the office to the field and back.",
+    "intro": "If the evidence available to the operator is insufficient, the utility may request a field activity. Whether and how this happens depends on the utility's procedures.",
+    "sections": [
+      {"heading": "Create the request", "text": "The reviewer records the reason, the meter and location, and what needs checking. The request is routed to the relevant field team."},
+      {"heading": "Work in the field", "text": "A technician may inspect the meter or capture a verified reading. The task should specify what is needed; not every exception requires a visit."},
+      {"heading": "Review the result", "text": "The result returns to operations. The reviewer compares it with the original evidence, records the decision and updates the account's billing status."}
+    ],
+    "example": "A suspicious reading cannot be verified from the available history. The operator requests a re-read and holds the account until the returned result is reviewed.",
+    "source_label": "Oracle: How field activities are created",
+    "source_url": "https://docs.oracle.com/en/industries/energy-water/customer-care-billing/23a/ccbcs-user-guides/Topics/C1_BP04FieldWork_How_Are_Field_Activities_Created_.html",
+    "keywords": "field technician dispatch work order reread re-read verification"
+  },
+  {
+    "id": "vee",
+    "title": "What are VEE, MDMS and CIS?",
+    "summary": "Decode the software terms you will meet in a utility.",
+    "intro": "Utilities often use connected systems. These labels describe functions, but actual products and boundaries vary by utility.",
+    "sections": [
+      {"heading": "MDMS: meter data management system", "text": "Stores and processes meter data, often including validation, estimation and editing of measurements."},
+      {"heading": "VEE: validation, estimation and editing", "text": "Validation checks measurement quality; estimation supplies a labelled estimated value where appropriate; editing allows a value to be corrected with suitable controls and audit history."},
+      {"heading": "CIS: customer information system", "text": "Supports customer and account information and often billing functions. It can receive usage data from meter-data systems."},
+      {"heading": "The person still decides", "text": "Rules can flag a reading and software can propose an action. In this training workflow, the human reviews evidence and records the decision."}
+    ],
+    "example": "A meter-data system flags a high read. The operator reviews it and, once resolved under the simulated policy, usable consumption can proceed to billing.",
+    "source_label": "Bynry: VEE in meter data management",
+    "source_url": "https://www.bynry.com/learn/what-is-vee-in-meter-data-management",
+    "keywords": "vee mdms cis validation estimation editing system software terminology glossary"
+  },
+  {
+    "id": "devices_and_comms",
+    "title": "What devices send meter data?",
+    "summary": "Meet the meter, communication network and meter-data system.",
+    "intro": "A meter measures electricity at a service point. In an advanced metering infrastructure (AMI), readings can travel over a communication network to systems that collect and process them.",
+    "sections": [
+      {"heading": "Meter and register", "text": "The meter measures energy; a cumulative register shows a running total. An interval meter can also report usage for shorter time periods."},
+      {"heading": "Communications", "text": "Depending on the utility, data may travel by cellular, radio or another network. Some architectures use a collector or gateway; others do not."},
+      {"heading": "Software handoff", "text": "A head-end system collects meter communications. A meter-data system can validate and process measurements before downstream use. A missing reading may have several causes, including communications or a delayed upload."}
+    ],
+    "example": "A synthetic meter does not report at the expected time. Check the communication status and collection history before assuming the meter is faulty.",
+    "source_label": "Bynry: Meter data management",
+    "source_url": "https://www.bynry.com/learn/what-is-meter-data-management",
+    "keywords": "devices meter gateway collector communication iot smart ami mdms"
+  },
+  {
+    "id": "bill_calculation",
+    "title": "How does usage affect a bill?",
+    "summary": "Follow kWh through a simple training tariff.",
+    "intro": "An electricity bill depends on billable consumption and the customer's applicable tariff. Real tariffs may contain fixed charges, taxes, blocks, demand or time-based rates.",
+    "sections": [
+      {"heading": "Calculate consumption", "text": "For an ordinary cumulative meter, subtract the previous register reading from the current one, subject to checks for meter replacement, rollover and multipliers."},
+      {"heading": "Apply a tariff", "text": "Multiply consumption by the applicable unit rate and add any relevant charges. Utilix uses a simplified synthetic tariff; it is not a real utility tariff."},
+      {"heading": "Consider the impact", "text": "An incorrect read can overstate or understate the bill. A held account can delay billing. A projected amount is not a confirmed invoice or proven loss."}
+    ],
+    "example": "At an illustrative flat rate of ₹6 per kWh, 250 kWh gives ₹1,500 before any fixed charges or taxes. This example is not a real tariff.",
+    "source_label": "Oracle: Review high/low meter readings",
+    "source_url": "https://docs.oracle.com/en/industries/energy-water/customer-care-billing/24c/ccbcs-user-guides/Topics/C1_BP03MeterRead_Review_High_Low.html",
+    "keywords": "tariff bill cost rupee kwh rate impact invoice calculation consumption"
+  },
+  {
+    "id": "decision_choices",
+    "title": "Should I accept, estimate or hold?",
+    "summary": "Connect the evidence you have to an appropriate next step.",
+    "intro": "There is no universal action for every flag. Choose using the evidence and the simulated utility's stated policy, then record why.",
+    "sections": [
+      {"heading": "Accept", "text": "A high reading can be valid. Accept when available evidence supports it and your simulated authority allows it; a flag is not proof of error."},
+      {"heading": "Estimate", "text": "Where policy permits, use a labelled estimate when an actual reading is unavailable or unusable. Keep the method and approval and reconcile it with a later actual reading."},
+      {"heading": "Hold or verify", "text": "When evidence is insufficient, keep the case out of the simulated billing run and obtain more information, such as a re-read. A field visit is not always needed."}
+    ],
+    "example": "An unusual spike has no supporting explanation in the available records. A reviewer requests verification and records a hold pending the result.",
+    "source_label": "Oracle: Review high/low readings",
+    "source_url": "https://docs.oracle.com/en/industries/energy-water/customer-care-billing/24c/ccbcs-user-guides/Topics/C1_BP03MeterRead_Review_High_Low.html",
+    "keywords": "accept estimate hold billing treatment decisions evidence approval"
+  },
+  {
+    "id": "human_and_ai",
+    "title": "What does the AI assistant actually do?",
+    "summary": "Understand detection, explanations and the human decision.",
+    "intro": "Utilix uses configured rules to flag example exceptions. Its local knowledge can explain the workflow; optional hosted AI can help word answers when configured.",
+    "sections": [
+      {"heading": "Checks are not diagnoses", "text": "A threshold can flag unusual consumption, but it cannot alone prove a faulty meter, theft or a billing error."},
+      {"heading": "Review the evidence", "text": "Read the comparison, dates, history and available context. The recommendation is a starting point, and the person can choose a different supported action."},
+      {"heading": "Keep the record", "text": "Record the decision and reason. The simulated person, not the language model, controls billing actions."}
+    ],
+    "example": "The system flags 744 kWh against a 240 kWh average. That shows a 210% increase, but further evidence is needed to explain why.",
+    "source_label": "Oracle: About validation rules",
+    "source_url": "https://docs.oracle.com/en/industries/energy-water/meter-data-management/25011/mdm-user-guides/Topics/D1_BG_About_VEE.html",
+    "keywords": "ai assistant copilot anomaly rules recommendation explain confidence human"
+  }
+]

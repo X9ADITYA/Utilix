@@ -81,7 +81,11 @@ def build_billing_run(readings, exceptions_df, customers, current_period):
                     "reason": reason,
                 })
                 continue
-            if not pd.isna(reading.units_consumed) and float(reading.units_consumed) >= 0:
+            treatment = match.get("bill_treatment")
+            if treatment == "ESTIMATE":
+                units = match["avg_units"]
+                status = "Resolved (estimated)"
+            elif not pd.isna(reading.units_consumed) and float(reading.units_consumed) >= 0:
                 units = float(reading.units_consumed)
                 status = "Resolved"
             elif match["subtype"] == "POSSIBLE_ROLLOVER":

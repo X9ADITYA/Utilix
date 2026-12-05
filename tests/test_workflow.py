@@ -89,24 +89,28 @@ def test_decision_transitions_and_log_shape(demo_data):
     rollover_id = pending.loc[
         pending["subtype"] == "POSSIBLE_ROLLOVER", "exception_id"
     ].iloc[0]
+    with pytest.raises(ValueError, match="reason"):
+        apply_decision(pending, log, rollover_id, "Accept", None, "", knowledge)
     pending, log = apply_decision(
-        pending, log, rollover_id, "Accept", None, "", knowledge
+        pending, log, rollover_id, "Accept", None, "Rollover evidence checked", knowledge
     )
     assert pending.set_index("exception_id").loc[rollover_id, "status"] == "Resolved"
     assert set(log[0]) == {
         "timestamp", "exception_id", "ai_recommended_action_id",
-        "human_decision", "chosen_action_id", "note",
+        "human_decision", "chosen_action_id", "note", "actor",
     }
+    assert log[0]["actor"] == "Operations reviewer"
 
     missing_id = pending.loc[
         pending["exception_type"] == "MISSING_READING", "exception_id"
     ].iloc[0]
     pending, log = apply_decision(
-        pending, log, missing_id, "Accept", None, "", knowledge
+        pending, log, missing_id, "Accept", None, "Reading needs verification", knowledge
     )
     assert pending.set_index("exception_id").loc[missing_id, "status"] == "Held"
-    pending = mark_reread_done(pending, missing_id)
-    assert pending.set_index("exception_id").loc[missing_id, "status"] == "Resolved"
+    with pytest.raises(ValueError, match="approve"):
+        mark_reread_done(pending, missing_id)
+    assert pending.set_index("exception_id").loc[missing_id, "status"] == "Held"
 
     rejected_id = pending.loc[
         pending["status"] == "Pending", "exception_id"
@@ -117,7 +121,7 @@ def test_decision_transitions_and_log_shape(demo_data):
         pending, log, rejected_id, "Reject", None, "Needs supervisor review", knowledge
     )
     assert pending.set_index("exception_id").loc[rejected_id, "status"] == "Escalated"
-    pending = supervisor_decision(pending, rejected_id)
+    pending = supervisor_decision(pending, rejected_id, "ESTIMATE", "Use reviewed average")
     assert pending.set_index("exception_id").loc[rejected_id, "status"] == "Resolved"
 
 
@@ -152,6 +156,23 @@ def test_billing_excludes_held_and_escalated(demo_data):
     assert len(billable) == 498
     assert set(excluded["meter_id"]) == set(reviewed.iloc[:2]["meter_id"])
     assert len(excluded) == 2
+
+
+def test_estimate_decision_controls_billing_even_if_a_reading_exists(demo_data):
+    """A human-selected estimate must not silently bill the received reading."""
+    data, knowledge, exceptions = demo_data
+    exception = exceptions.loc[exceptions["exception_type"] == "MISSING_READING"].iloc[0]
+    reviewed, _ = apply_decision(
+        exceptions, [], exception["exception_id"], "Edit", "BILL_ESTIMATE", "Use reviewed average", knowledge
+    )
+    readings = data["readings"].copy()
+    mask = ((readings["meter_id"] == exception["meter_id"])
+            & (readings["billing_period"] == exception["billing_period"]))
+    readings.loc[mask, "units_consumed"] = int(exception["avg_units"]) + 100
+    bills, _ = build_billing_run(readings, reviewed, data["customers"], exception["billing_period"])
+    bill = bills.loc[bills["meter_id"] == exception["meter_id"]].iloc[0]
+    assert bill["units_billed"] == pytest.approx(exception["avg_units"])
+    assert bill["exception_status"] == "Resolved (estimated)"
 
 
 def test_challenge_scoring_and_learning_scoring(demo_data):

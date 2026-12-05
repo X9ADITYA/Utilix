@@ -8,6 +8,26 @@ def _disable_llm(monkeypatch):
     """Ensure answers use only local knowledge."""
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("RUNWARE_API_KEY", raising=False)
+
+
+def test_topic_followup_is_grounded_in_selected_hub_lesson(monkeypatch):
+    _disable_llm(monkeypatch)
+    knowledge = load_knowledge()
+    topic = next(item for item in knowledge["topics"] if item["id"] == "bill_calculation")
+    result = answer("Why does this matter?", knowledge, topic=topic)
+    assert "tariff" in result["answer"].lower()
+    assert "250 kwh" in result["answer"].lower()
+    assert result["sources"] == [f"Knowledge Hub: {topic['title']}"]
+    assert result["used_llm"] is False
+
+
+def test_index_includes_new_device_lesson():
+    knowledge = load_knowledge()
+    index = build_index(knowledge)
+    assert any(chunk["source"] == "Knowledge Hub: What devices send meter data?"
+               and "gateway" in chunk["text"].lower() for chunk in index)
 
 
 def test_index_includes_guides_example_and_glossary_terms():

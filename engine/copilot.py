@@ -41,6 +41,10 @@ def build_index(knowledge):
             add("Data dictionary", f"{table_name}.{field['field']} ({field['type']}), example {field['example']}.")
     for scenario in knowledge["scenarios"]:
         add("Learning scenarios", f"{scenario['id']} {scenario['title']}: {scenario['domain_note']} {scenario['explanation']}")
+    for topic in knowledge.get("topics", []):
+        body = "\n".join(f"{part['heading']}: {part['text']}" for part in topic["sections"])
+        add(f"Knowledge Hub: {topic['title']}",
+            f"## {topic['title']}\n{topic['intro']}\n{body}\nExample: {topic['example']}")
     quick_guide = knowledge.get("quick_guide", {})
     for guide in quick_guide.get("guides", []):
         sections = [
@@ -370,12 +374,18 @@ def _case_context(question, exception_row, readings, knowledge):
     return explain(exception_row, readings, knowledge)
 
 
-def answer(question, knowledge, exception_row=None, readings=None):
+def answer(question, knowledge, exception_row=None, readings=None, topic=None, allow_hosted=True):
     """Coach from local references, the selected case, and optional hosted guidance."""
-    terms = _terms(question)
+    # A follow-up such as "why does this matter?" only needs expansion when
+    # the user has deliberately selected a topic, never for a selected case.
+    topic_followup = bool(topic and exception_row is None and re.search(
+        r"\b(?:this|that|it|topic)\b|\bwhat happens next\b", question, re.IGNORECASE
+    ))
+    search_question = f"{question} {topic['title']}" if topic_followup else question
+    terms = _terms(search_question)
     index = build_index(knowledge)
     chunks = [
-        chunk for chunk in retrieve(question, index, k=8)
+        chunk for chunk in retrieve(search_question, index, k=8)
         if terms and len(terms & _terms(chunk["text"])) >= min(2, len(terms))
     ]
     chunks.sort(
@@ -385,6 +395,11 @@ def answer(question, knowledge, exception_row=None, readings=None):
         ),
         reverse=True,
     )
+    if topic_followup:
+        topic_source = f"Knowledge Hub: {topic['title']}"
+        matching = next((chunk for chunk in index if chunk["source"] == topic_source), None)
+        if matching:
+            chunks = [matching] + [chunk for chunk in chunks if chunk["source"] != topic_source]
     chunks = chunks[:4]
     context = _case_context(question, exception_row, readings, knowledge)
     if _CASE_REFERENCE.search(question) and not context:
@@ -401,7 +416,7 @@ def answer(question, knowledge, exception_row=None, readings=None):
     if context:
         sources.append("Selected exception")
 
-    provider = configured_provider()
+    provider = configured_provider() if allow_hosted else None
     if provider and (chunks or context or terms & _UTILITY_TOPICS):
         from streamlit.runtime.scriptrunner import get_script_run_ctx
         import streamlit as st
@@ -412,7 +427,7 @@ def answer(question, knowledge, exception_row=None, readings=None):
             case_notes = "\n".join(case_facts) or "No selected case applies."
             generated = generate(
                 _COACH_PROMPT,
-                f"Question: {question}\n\nReference notes:\n{references}\n\nSelected case facts:\n{case_notes}",
+                f"Question: {question}\nSelected learning topic: {topic['title'] if topic_followup else 'None'}\n\nReference notes:\n{references}\n\nSelected case facts:\n{case_notes}",
                 max_tokens=220,
             )
             if generated:
@@ -430,6 +445,11 @@ def answer(question, knowledge, exception_row=None, readings=None):
     if context:
         text = "\n\n".join(case_facts)
         sources = ["Selected exception"]
+    elif topic_followup:
+        text = (topic["intro"] + "\n\n" + "\n\n".join(
+            f"**{section['heading']}**: {section['text']}" for section in topic["sections"]
+        ) + "\n\nExample: " + topic["example"])
+        sources = [f"Knowledge Hub: {topic['title']}"]
     elif chunks:
         first = chunks[0]["text"]
         heading, separator, body = first.partition("\n")

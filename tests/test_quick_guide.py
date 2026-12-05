@@ -80,9 +80,8 @@ def test_glossary_has_all_quick_link_terms():
 
 def test_knowledge_page_renders_five_tabs():
     """Render the Knowledge page and preserve its required tab order."""
-    app = AppTest.from_file(str(ROOT / "pages" / "8_Knowledge.py")).run(
-        timeout=60
-    )
+    app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=60)
+    app.switch_page("pages/8_Knowledge.py").run(timeout=60)
 
     assert not app.exception
     assert [tab.label for tab in app.tabs] == [

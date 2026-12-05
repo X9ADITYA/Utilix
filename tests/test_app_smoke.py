@@ -98,7 +98,7 @@ def test_learner_mode_withholds_recommendation_until_submission(
         data["readings"], data["customers"], data["meters"],
         load_knowledge(), "2026-11",
     )
-    app = AppTest.from_file(str(ROOT / "pages" / "2_Exception_Detail.py"))
+    app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=60)
     for key, value in (
         ("cycle_loaded", True),
         ("readings", data["readings"]),
@@ -111,12 +111,12 @@ def test_learner_mode_withholds_recommendation_until_submission(
         ("learner_mode", True),
     ):
         app.session_state[key] = value
-    app.run(timeout=60)
+    app.switch_page("pages/2_Exception_Detail.py").run(timeout=60)
     visible_text = " ".join(
         item.value for collection in (app.markdown, app.info, app.warning, app.success)
         for item in collection
     )
-    assert "Recommended:" not in visible_text
+    assert "System recommendation:" not in visible_text
     assert "Why was" not in visible_text
     choices = ("LEAK_OR_LOAD", "RE_READ", "RELEASE")
     for selector, choice in zip(app.selectbox, choices):
@@ -129,29 +129,20 @@ def test_learner_mode_withholds_recommendation_until_submission(
         item.value for collection in (app.markdown, app.info)
         for item in collection
     )
-    assert "Recommended:" in revealed_text
+    assert "System recommendation:" in revealed_text
 
 
 def test_start_case_loads_cycle_and_enters_a_review_without_revealing_answer():
     app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=60)
-    next(button for button in app.button if button.label == "Start case").click().run(timeout=60)
+    app.session_state["prepare_shadow_case"] = True
+    app.run(timeout=60)
     assert len(app.exception) == 0
     assert app.session_state["cycle_loaded"]
     assert app.session_state["selected_exception_id"]
     assert app.session_state["learner_mode"]
     assert any(button.label == "Submit my review" for button in app.button)
-    assert not any("Recommended:" in item.value for item in app.markdown)
+    assert not any("System recommendation:" in item.value for item in app.markdown)
 
-    app.switch_page("app.py").run(timeout=60)
-    selected_id = app.session_state["selected_exception_id"]
-    app.session_state["learn_state"]["index"] = 2
-    app.session_state["learn_state"]["submitted_exceptions"] = [selected_id, "OTHER"]
-    next(button for button in app.button if button.label == "Restart case review").click().run(
-        timeout=60
-    )
-    assert app.session_state["selected_exception_id"] == selected_id
-    assert app.session_state["learn_state"]["index"] == 2
-    assert app.session_state["learn_state"]["submitted_exceptions"] == ["OTHER"]
 
 
 def test_before_after_reuses_sample_and_scores_empty_trainee_selection():
@@ -178,7 +169,7 @@ def test_injecting_new_fault_invalidates_released_billing_preview():
     app = AppTest.from_file(str(ROOT / "app.py")).run(timeout=60)
     next(button for button in app.button if button.label == "Load cycle").click().run(timeout=60)
     app.switch_page("pages/3_Billing_Gate.py").run(timeout=60)
-    next(button for button in app.button if button.label.startswith("Simulate:")).click().run(timeout=60)
+    next(button for button in app.button if button.label == "Demo: apply pending rule recommendations").click().run(timeout=60)
     next(button for button in app.button if button.label == "Release to billing").click().run(timeout=60)
     assert len(app.get("download_button")) == 1
 

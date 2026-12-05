@@ -1,7 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { resolve } from "node:path";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  input: {
+    original: resolve(import.meta.dirname, "index.html"),
+    experience: resolve(import.meta.dirname, "experience.html"),
+  },
 });
