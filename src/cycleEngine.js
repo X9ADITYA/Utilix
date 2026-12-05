@@ -51,3 +51,30 @@ export function applyGuidedCase(world,caseId,choice,reason='') {
  const cycle=next.cycle||{readings:initialReadings,ran:false,decisions:{},audit:[]}
  return {world:{...next,cycle:{...cycle,caseReviews:{...(cycle.caseReviews||{}),[caseId]:entry},audit:[{text:`${entry.account}: ${entry.choice} — ${option.status}`,time:Date.now()},...(cycle.audit||[])].slice(0,50)}}}
 }
+export function openWorldCycle(world) {const c=world?.cycle||{};return {...c,readings:Array.isArray(c.readings)?c.readings:initialReadings,decisions:c.decisions||{},orders:c.orders||{},audit:Array.isArray(c.audit)?c.audit:[],ran:c.ran===true}}
+const appendLog=(c,text)=>[{text,time:Date.now()},...(c.audit||[])].slice(0,80)
+export function simulateEvent(world,accountId,type) {
+ const c=openWorldCycle(world), row=c.readings.find(r=>r.id===accountId);if(!row||!['missing','spike','negative'].includes(type))return {error:'Choose an account and a valid event.'}
+ if(c.orders[accountId] && c.orders[accountId].status!=='returned')return {error:'Finish the existing field request before changing this reading.'}
+ const current=type==='missing'?null:type==='negative'?Math.max(0,row.previous-30):row.previous+Math.max(120,Math.ceil(row.average*4))
+ if(type==='negative'&&current>=row.previous)return {error:'This register is too low for a negative-difference example.'}
+ const decisions={...c.decisions};delete decisions[accountId];const orders={...c.orders};delete orders[accountId]
+ const readings=c.readings.map(r=>r.id===accountId?{...r,current}:r)
+ return {world:{...world,cycle:{...c,readings,decisions,orders,ran:true,audit:appendLog(c,`${accountId}: simulated ${type} reading received and checks run.`)}}}
+}
+export function changeWorldDecision(world,id,action,reason) {
+ const c=openWorldCycle(world),row=c.readings.find(r=>r.id===id),flag=row&&detectReading(row)
+ if(!c.ran||(!flag&&c.orders[id]?.status!=='returned')||!['hold','accept'].includes(action)||!reason?.trim())return {error:'Choose a flagged record and explain the decision.'}
+ if(action==='accept'&&!billPreview(row))return {error:'A missing or negative reading cannot be accepted for billing in this exercise.'}
+ return {world:{...world,cycle:{...c,decisions:{...c.decisions,[id]:{action,reason:reason.trim().slice(0,400),source:'workspace'}},audit:appendLog(c,`${id}: ${action==='hold'?'held for follow-up':'reading accepted'}; ${reason.trim().slice(0,400)}`)}}}
+}
+export function advanceWorldOrder(world,id,action) {
+ const c=openWorldCycle(world),row=c.readings.find(r=>r.id===id),order=c.orders[id];if(!row)return {error:'Account not found.'}
+ if(action==='request'&&(!c.ran||!detectReading(row)||order&&order.status!=='returned'))return {error:'Select a flagged reading without an active work order.'}
+ if(action==='dispatch'&&order?.status!=='requested'||action==='return'&&order?.status!=='dispatched'||!['request','dispatch','return'].includes(action))return {error:'That field step is not available yet.'}
+ let readings=c.readings, decisions={...c.decisions}, next
+ if(action==='request'){next={status:'requested',originalCurrent:row.current};decisions[id]={action:'hold',reason:'Held while a simulated field request is in progress.',source:'field'}}
+ if(action==='dispatch')next={...order,status:'dispatched'}
+ if(action==='return'){const returned=row.current===null?row.previous+row.average:row.current;next={...order,status:'returned',returnedReading:returned,note:row.current===null?'This training event sets a fictional re-read to the previous register plus the historical average; the value is scripted, not proof of actual use.':'The fictional field re-read reports the same register value. A negative difference may still need further investigation.'};readings=readings.map(r=>r.id===id?{...r,current:returned}:r);decisions[id]={action:'hold',reason:'Field result returned; manager review is still required.',source:'field'}}
+ return {world:{...world,cycle:{...c,readings,decisions,orders:{...c.orders,[id]:next},audit:appendLog(c,`${id}: field request ${action==='request'?'created':action==='dispatch'?'dispatched':'returned for review'}.`)}}}
+}
