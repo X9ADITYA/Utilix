@@ -1,3 +1,4 @@
+import CycleDesk from './CycleDesk.jsx'
 import React, {useEffect, useMemo, useRef, useState} from 'react'
 import {Activity, ArrowRight, BadgeCheck, ClipboardList, FileText, Gauge, LayoutDashboard, Search, ShieldCheck, Truck, Users, Zap} from 'lucide-react'
 import {managerCases} from './managerCases.js'
@@ -25,6 +26,7 @@ const getRecord = (world,id) => {
 
 export default function OperationsSandbox({onOpenCase, world, onWorldChange, navigate}) {
   const [page,setPage]=useState('overview')
+  const [cycleOpen,setCycleOpen]=useState(false)
   const [role,setRole]=useState('manager')
   const [query,setQuery]=useState('')
   const [selected,setSelected]=useState(records[0]?.id)
@@ -55,10 +57,11 @@ export default function OperationsSandbox({onOpenCase, world, onWorldChange, nav
   const openCase=id=>onOpenCase?.(id)
   const go=(newPage,id)=>{if(id)chooseCase(id);else if(newPage==='billing' && selectedCase.account.period!=='Nov 2026')chooseCase(cycleRecords[0]?.id);setPage(newPage);setNotice('')}
   const label=roles.find(r=>r[0]===role)
+  if(cycleOpen)return <div className="ux-page os-page"><CycleDesk world={data} onWorldChange={onWorldChange} onClose={()=>setCycleOpen(false)}/></div>
   return <div className="ux-page os-page">
     <div className="ux-breadcrumb"><button onClick={()=>navigate?.('home')}>My learning</button><span> / </span><span>Simulator</span></div>
     <header className="os-page-head"><div><span className="ux-kicker"><Zap size={15}/> EXPLORE AT YOUR OWN PACE</span><h1>Utility operations workspace</h1><p>Explore a fictional utility, review records and practise decisions. Pick a case whenever you are ready.</p></div><span className="os-sim-label"><ShieldCheck size={15}/> SIMULATION</span></header>
-    <div className="os-shell"><header className="os-top"><div className="os-product"><span><Zap size={18}/></span><div><b>UTILITY OPERATIONS</b><small>Electricity service workspace</small></div></div><div className="os-top-tools"><span>Fictional data</span><label htmlFor="os-role">Perspective</label><select id="os-role" value={role} onChange={e=>setRole(e.target.value)}>{roles.map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></div></header>
+    <div className="os-guide"><div><b>Operate a reading cycle</b><p>Run the exception engine on editable readings, make decisions, and follow the billing gate.</p></div><button className="ux-primary" onClick={()=>setCycleOpen(true)}>Open reading cycle <ArrowRight size={16}/></button></div><div className="os-shell"><header className="os-top"><div className="os-product"><span><Zap size={18}/></span><div><b>UTILITY OPERATIONS</b><small>Electricity service workspace</small></div></div><div className="os-top-tools"><span>Fictional data</span><label htmlFor="os-role">Perspective</label><select id="os-role" value={role} onChange={e=>setRole(e.target.value)}>{roles.map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></div></header>
       <div className="os-main"><nav className="os-side" aria-label="Operations simulator sections"><small>WORKSPACE</small>{nav.map(([id,title,Icon])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)} aria-current={page===id?'page':undefined}><Icon size={17}/>{title}{id==='exceptions'&&<em>{counts.pending}</em>}</button>)}<div className="os-side-note"><ShieldCheck size={16}/> Safe practice<br/><span>No real accounts or bills</span></div></nav>
         <main className="os-content"><div className="os-context"><div><span>OPERATIONS / {nav.find(item=>item[0]===page)?.[1].toUpperCase()}</span><h2>{nav.find(item=>item[0]===page)?.[1]}</h2><p>{label?.[2]} Perspectives help you explore; permissions are not modelled here.</p></div><div className="os-search"><Search size={16}/><label className="os-sr" htmlFor="os-search">Search cases, accounts or meters</label><input id="os-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search account, meter or case"/></div></div>
         {notice&&<div className="os-notice" role="status">{notice}</div>}
